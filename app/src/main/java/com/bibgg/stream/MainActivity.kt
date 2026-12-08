@@ -28,11 +28,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.Download
@@ -107,7 +105,7 @@ private fun NovaApp() {
 
     Scaffold(
         containerColor = Ink,
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar(
                 containerColor = Panel,
@@ -177,10 +175,6 @@ private fun HomeScreen(
                     Text("N O V A", color = Lime, fontSize = 22.sp, fontWeight = FontWeight.Black)
                     Text("YOUR SPACE. YOUR STREAM.", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
-                RoundIconButton(icon = { Icon(Icons.Outlined.Cast, contentDescription = "Cast", tint = White) }, onClick = {})
-                Spacer(Modifier.width(9.dp))
-                RoundIconButton(icon = { Icon(Icons.Outlined.NotificationsNone, contentDescription = "Notifications", tint = White) }, onClick = {})
-                Spacer(Modifier.width(9.dp))
                 Box(
                     modifier = Modifier.size(38.dp).clip(CircleShape).background(Lime),
                     contentAlignment = Alignment.Center
@@ -279,15 +273,15 @@ private fun HomeScreen(
         }
 
         item {
-            SectionHeader(title = "Supported platforms", action = "About")
+            SectionHeader(title = "Extractor sources", action = "Included")
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                PlatformRow("YouTube", "Videos and channels", "YT")
-                PlatformRow("SoundCloud", "Music and audio", "SC")
-                PlatformRow("PeerTube", "Community video", "PT")
-                PlatformRow("Bandcamp", "Independent music", "BC")
+                PlatformRow("YouTube", "Video and channel extraction library", "YT")
+                PlatformRow("SoundCloud", "Audio extraction library", "SC")
+                PlatformRow("PeerTube", "Federated video extraction library", "PT")
+                PlatformRow("Bandcamp", "Independent music extraction library", "BC")
             }
         }
 
@@ -304,13 +298,6 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun RoundIconButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.size(38.dp).clip(CircleShape).background(Panel).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { icon() }
-}
-
 @Composable
 private fun SectionHeader(title: String, action: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
