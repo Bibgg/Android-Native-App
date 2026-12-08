@@ -56,7 +56,7 @@ jobs:
           fi
 
           echo "Running with $downloader_type downloader"
-          ./gradlew check \
+          bash ./gradlew check \
             -Dorg.gradle.welcome=never \
             --stacktrace \
             -Ddownloader=$downloader_type \
