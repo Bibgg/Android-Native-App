@@ -4,19 +4,11 @@
  */
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        google()
-        mavenCentral()
-    }
+    repositories { google(); gradlePluginPortal(); mavenCentral() }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
-        mavenCentral()
-        maven(url = "https://jitpack.io")
-    }
+    repositories { google(); mavenCentral(); maven(url = "https://jitpack.io") }
 }
-include("extractor", "timeago-parser", "timeago-generator")
-rootProject.name = "NewPipeExtractor"
+include("app", "extractor", "timeago-parser", "timeago-generator")
+rootProject.name = "Android-Native-App"
