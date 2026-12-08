@@ -1,0 +1,61 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - "ci/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check for an Android application module
+        shell: bash
+        run: |
+          if [[ ! -f gradlew ]]; then
+            echo "::error::Gradle wrapper (gradlew) was not found."
+            exit 1
+          fi
+
+          if ! grep -R -l 'com.android.application' --include='build.gradle' --include='build.gradle.kts' . | grep -v '/build/' >/dev/null; then
+            echo "::error::No Android application module exists. This repository currently contains NewPipeExtractor Java/Kotlin library modules, not an installable Android app. Add an Android application module before an APK can be built."
+            exit 1
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APKs
+        run: ./gradlew --no-daemon assembleDebug --stacktrace
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-Native-App-debug-apks
+          path: |
+            **/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
