@@ -136,6 +136,7 @@ private fun NovaApp() {
                 selectedCategory = selectedCategory,
                 onCategorySelected = { selectedCategory = it },
                 searchText = searchText,
+                searchSubmitted = searchSubmitted,
                 onSearchTextChanged = {
                     searchText = it
                     searchSubmitted = false
@@ -159,6 +160,7 @@ private fun HomeScreen(
     selectedCategory: String,
     onCategorySelected: (String) -> Unit,
     searchText: String,
+    searchSubmitted: Boolean,
     onSearchTextChanged: (String) -> Unit,
     onSearch: () -> Unit
 ) {
@@ -297,7 +299,6 @@ private fun HomeScreen(
     }
 }
 
-@Composable
 @Composable
 private fun SectionHeader(title: String, action: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
