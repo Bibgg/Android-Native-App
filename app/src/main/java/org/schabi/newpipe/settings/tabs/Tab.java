@@ -367,8 +367,9 @@ public abstract class Tab {
             if ("live".equalsIgnoreCase(kioskId)
                     && kioskServiceId == ServiceList.YouTube.getServiceId()) {
                 return SearchFragment.getInstance(kioskServiceId,
-                        "latest trending Hindi Nepali English songs",
-                        new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
+                        "latest trending Hindi Nepali English songs 2026",
+                        new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS},
+                        "upload_date");
             }
             return KioskFragment.getInstance(kioskServiceId, kioskId);
         }
