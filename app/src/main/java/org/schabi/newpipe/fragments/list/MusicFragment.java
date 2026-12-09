@@ -36,6 +36,25 @@ public class MusicFragment extends BaseFragment {
             "தமிழ் புதிய பாடல்கள் 2026 புதிய வெளியீடு -ஆங்கிலம் -இந்தி -நேபாளி"
     };
 
+    // Rotate through different native-language discovery searches on pull-to-refresh.
+    private static final String[][] REFRESH_QUERIES = {
+            {
+                    "हिंदी नए गाने आज लोकप्रिय गीत -अंग्रेज़ी -तमिल -नेपाली",
+                    "हिंदी नए रिलीज़ म्यूजिक वीडियो लोकप्रिय -अंग्रेज़ी -तमिल -नेपाली",
+                    "हिंदी ट्रेंडिंग गाने नया म्यूजिक -अंग्रेज़ी -तमिल -नेपाली"
+            },
+            {
+                    "नेपाली नयाँ गीत आजका लोकप्रिय गीत -अंग्रेज़ी -हिन्दी -तमिल",
+                    "नेपाली नयाँ रिलिज म्युजिक भिडियो लोकप्रिय -अंग्रेज़ी -हिन्दी -तमिल",
+                    "नेपाली ट्रेन्डिङ गीत नयाँ संगीत -अंग्रेज़ी -हिन्दी -तमिल"
+            },
+            {
+                    "தமிழ் இன்று புதிய பாடல்கள் பிரபலமான பாடல்கள் -ஆங்கிலம் -இந்தி -நேபாளி",
+                    "தமிழ் புதிய இசை காணொளிகள் சமீபத்திய பாடல்கள் -ஆங்கிலம் -இந்தி -நேபாளி",
+                    "தமிழ் பிரபலமான புதிய பாடல்கள் இசை -ஆங்கிலம் -இந்தி -நேபாளி"
+            }
+    };
+
     @Nullable
     @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
@@ -74,7 +93,8 @@ public class MusicFragment extends BaseFragment {
             return SearchFragment.getInstance(
                     ServiceList.YouTube.getServiceId(),
                     SEARCH_QUERIES[position],
-                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
+                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS},
+                    REFRESH_QUERIES[position]);
         }
 
         @Nullable
