@@ -30,28 +30,29 @@ import org.schabi.newpipe.fragments.list.search.SearchFragment;
  */
 public class MusicFragment extends BaseFragment {
     private static final String[] TAB_TITLES = {"हिंदी", "नेपाली", "தமிழ்"};
+    private static final String[] MUSIC_LANGUAGES = {"hi", "ne", "ta"};
     private static final String[] SEARCH_QUERIES = {
-            "हिंदी नए रिलीज़ गाने 2026 -अंग्रेज़ी -तमिल -नेपाली",
-            "नेपाली नयाँ गीत नयाँ रिलिज २०८३ -अंग्रेजी -हिन्दी -तमिल",
-            "தமிழ் புதிய பாடல்கள் 2026 புதிய வெளியீடு -ஆங்கிலம் -இந்தி -நேபாளி"
+            "हिंदी नए बॉलीवुड गाने 2026 आधिकारिक म्यूजिक वीडियो",
+            "नेपाली नयाँ गीत २०८३ नयाँ म्युजिक भिडियो",
+            "தமிழ் புதிய பாடல்கள் 2026 புதிய இசை காணொளிகள்"
     };
 
     // Rotate through different native-language discovery searches on pull-to-refresh.
     private static final String[][] REFRESH_QUERIES = {
             {
-                    "हिंदी नए गाने आज लोकप्रिय गीत -अंग्रेज़ी -तमिल -नेपाली",
-                    "हिंदी नए रिलीज़ म्यूजिक वीडियो लोकप्रिय -अंग्रेज़ी -तमिल -नेपाली",
-                    "हिंदी ट्रेंडिंग गाने नया म्यूजिक -अंग्रेज़ी -तमिल -नेपाली"
+                    "हिंदी आज के नए बॉलीवुड गाने आधिकारिक वीडियो",
+                    "हिंदी नए फिल्मी गाने लोकप्रिय म्यूजिक वीडियो",
+                    "Hindi latest Bollywood songs official music videos"
             },
             {
-                    "नेपाली नयाँ गीत आजका लोकप्रिय गीत -अंग्रेज़ी -हिन्दी -तमिल",
-                    "नेपाली नयाँ रिलिज म्युजिक भिडियो लोकप्रिय -अंग्रेज़ी -हिन्दी -तमिल",
-                    "नेपाली ट्रेन्डिङ गीत नयाँ संगीत -अंग्रेज़ी -हिन्दी -तमिल"
+                    "नेपाली आजका नयाँ गीत आधिकारिक म्युजिक भिडियो",
+                    "नेपाली नयाँ लोक दोहोरी आधुनिक गीत",
+                    "Nepali latest songs official music videos"
             },
             {
-                    "தமிழ் இன்று புதிய பாடல்கள் பிரபலமான பாடல்கள் -ஆங்கிலம் -இந்தி -நேபாளி",
-                    "தமிழ் புதிய இசை காணொளிகள் சமீபத்திய பாடல்கள் -ஆங்கிலம் -இந்தி -நேபாளி",
-                    "தமிழ் பிரபலமான புதிய பாடல்கள் இசை -ஆங்கிலம் -இந்தி -நேபாளி"
+                    "தமிழ் இன்று புதிய பாடல்கள் அதிகாரப்பூர்வ இசை வீடியோ",
+                    "தமிழ் புதிய திரைப்பட பாடல்கள்",
+                    "Tamil latest songs official music videos"
             }
     };
 
@@ -94,7 +95,8 @@ public class MusicFragment extends BaseFragment {
                     ServiceList.YouTube.getServiceId(),
                     SEARCH_QUERIES[position],
                     new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS},
-                    REFRESH_QUERIES[position]);
+                    REFRESH_QUERIES[position],
+                    MUSIC_LANGUAGES[position]);
         }
 
         @Nullable
