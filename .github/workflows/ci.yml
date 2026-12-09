@@ -82,6 +82,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
 
       - name: Enable KVM
         run: |
