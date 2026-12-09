@@ -1353,9 +1353,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         showListFooter(Page.isValid(nextPage));
         if (infoListAdapter.getItemsList().isEmpty() && !Page.isValid(nextPage)) {
             showEmptyState();
-        } else if (infoListAdapter.getItemsList().isEmpty()
-                && consecutiveEmptyMusicPages >= MAX_EMPTY_MUSIC_PAGES) {
-            showEmptyState();
         }
     }
 
