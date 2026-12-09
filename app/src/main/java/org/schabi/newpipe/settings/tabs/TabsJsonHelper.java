@@ -10,10 +10,8 @@ import com.grack.nanojson.JsonStringWriter;
 import com.grack.nanojson.JsonWriter;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -69,8 +67,10 @@ public final class TabsJsonHelper {
 
             // Older/customized tab layouts can contain duplicate Subscriptions entries.
             // Keep the first occurrence of each tab and always put Home Feed first.
-            final Set<Integer> seenTabIds = new HashSet<>();
-            returnTabs.removeIf(tab -> !seenTabIds.add(tab.getTabId()));
+            final List<Tab> uniqueTabs = returnTabs.stream().distinct()
+                    .collect(Collectors.toCollection(ArrayList::new));
+            returnTabs.clear();
+            returnTabs.addAll(uniqueTabs);
 
             final Tab homeFeed = returnTabs.stream()
                     .filter(tab -> tab.getTabId() == Tab.Type.FEED.getTabId())
