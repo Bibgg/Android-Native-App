@@ -21,6 +21,7 @@ import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.BlankFragment;
 import org.schabi.newpipe.fragments.list.MusicFragment;
+import org.schabi.newpipe.fragments.list.HomeFeedFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
@@ -247,18 +248,18 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return context.getString(R.string.fragment_feed_title);
+            return context.getString(R.string.home_feed_title);
         }
 
         @DrawableRes
         @Override
         public int getTabIconRes(final Context context) {
-            return R.drawable.ic_subscriptions;
+            return R.drawable.ic_home;
         }
 
         @Override
-        public FeedFragment getFragment(final Context context) {
-            return new FeedFragment();
+        public HomeFeedFragment getFragment(final Context context) {
+            return new HomeFeedFragment();
         }
     }
 
