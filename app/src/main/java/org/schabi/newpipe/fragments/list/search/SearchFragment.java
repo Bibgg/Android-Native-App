@@ -134,6 +134,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @State
     String sortFilter;
 
+    // Alternative language-specific queries used by the Music tabs on pull-to-refresh.
+    @State
+    String[] refreshQueries;
+
+    @State
+    int refreshQueryIndex = 0;
+
     // these represents the last search
     @State
     String lastSearchedString;
@@ -196,8 +203,25 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public static SearchFragment getInstance(final int serviceId, final String searchString,
                                              final String[] contentFilter,
                                              final String sortFilter) {
+        return getInstance(serviceId, searchString, contentFilter, sortFilter, null);
+    }
+
+    public static SearchFragment getInstance(final int serviceId, final String searchString,
+                                             final String[] contentFilter,
+                                             final String[] refreshQueries) {
+        final SearchFragment searchFragment = getInstance(
+                serviceId, searchString, contentFilter, "");
+        searchFragment.refreshQueries = refreshQueries;
+        return searchFragment;
+    }
+
+    private static SearchFragment getInstance(final int serviceId, final String searchString,
+                                              final String[] contentFilter,
+                                              final String sortFilter,
+                                              @Nullable final String[] refreshQueries) {
         final SearchFragment searchFragment = new SearchFragment();
         searchFragment.setQuery(serviceId, searchString, contentFilter, sortFilter);
+        searchFragment.refreshQueries = refreshQueries;
 
         if (!TextUtils.isEmpty(searchString)) {
             searchFragment.setSearchOnResume();
@@ -433,9 +457,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public void reloadContent() {
         if (!TextUtils.isEmpty(searchString) || (searchEditText != null
                 && !isSearchEditBlank())) {
-            search(!TextUtils.isEmpty(searchString)
-                    ? searchString
-                    : getSearchEditString(), this.contentFilter, "");
+            if (refreshQueries != null && refreshQueries.length > 0
+                    && !TextUtils.isEmpty(searchString)) {
+                refreshQueryIndex = (refreshQueryIndex + 1) % refreshQueries.length;
+                search(refreshQueries[refreshQueryIndex], this.contentFilter, "");
+            } else {
+                search(!TextUtils.isEmpty(searchString)
+                        ? searchString
+                        : getSearchEditString(), this.contentFilter, "");
+            }
         } else {
             if (searchEditText != null) {
                 searchEditText.setText("");
