@@ -130,6 +130,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int ITEM_ID_SETTINGS = 0;
     private static final int ITEM_ID_DONATION = 1;
     private static final int ITEM_ID_ABOUT = 2;
+    private static final int ITEM_ID_YOUTUBE_SONGS = 1000;
 
     private static final int ORDER = 0;
     public static final String KEY_IS_IN_BACKGROUND = "is_in_background";
@@ -301,16 +302,23 @@ public class MainActivity extends AppCompatActivity {
         int kioskMenuItemId = 0;
 
         for (final String ks : service.getKioskList().getAvailableKiosks()) {
-            final boolean youtubeSongsEntry = "live".equals(ks)
-                    && currentServiceId == ServiceList.YouTube.getServiceId();
-            final String kioskTitle = youtubeSongsEntry
-                    ? "Songs" : KioskTranslator.getTranslatedKioskName(ks, this);
-            final int kioskIcon = youtubeSongsEntry
-                    ? R.drawable.ic_music_note : KioskTranslator.getKioskIcon(ks);
+            // YouTube Live is intentionally not exposed in the drawer.
+            if (currentServiceId == ServiceList.YouTube.getServiceId()
+                    && "live".equals(ks)) {
+                continue;
+            }
             drawerLayoutBinding.navigation.getMenu()
-                    .add(R.id.menu_kiosks_group, kioskMenuItemId, 0, kioskTitle)
-                    .setIcon(kioskIcon);
+                    .add(R.id.menu_kiosks_group, kioskMenuItemId, 0,
+                            KioskTranslator.getTranslatedKioskName(ks, this))
+                    .setIcon(KioskTranslator.getKioskIcon(ks));
             kioskMenuItemId++;
+        }
+
+        // Add Songs as a separate entry, not as a renamed Live kiosk.
+        if (currentServiceId == ServiceList.YouTube.getServiceId()) {
+            drawerLayoutBinding.navigation.getMenu()
+                    .add(R.id.menu_kiosks_group, ITEM_ID_YOUTUBE_SONGS, 0, "Songs")
+                    .setIcon(R.drawable.ic_music_note);
         }
 
         //Settings and About
@@ -380,20 +388,19 @@ public class MainActivity extends AppCompatActivity {
 
     private void kioskSelected(final MenuItem item) throws ExtractionException {
         final StreamingService currentService = ServiceHelper.getSelectedService(this);
+        if (item.getItemId() == ITEM_ID_YOUTUBE_SONGS
+                && currentService.getServiceId() == ServiceList.YouTube.getServiceId()) {
+            // Keep the results music-only while searching across Hindi, Nepali and English.
+            NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                    currentService.getServiceId(), "Hindi Nepali English songs",
+                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
+            return;
+        }
         int kioskMenuItemId = 0;
         for (final String kioskId : currentService.getKioskList().getAvailableKiosks()) {
             if (kioskMenuItemId == item.getItemId()) {
-                if ("live".equals(kioskId)
-                        && currentService.getServiceId() == ServiceList.YouTube.getServiceId()) {
-                    // Reuse YouTube's native music-only search filter so this section never
-                    // displays live streams or ordinary non-music videos.
-                    NavigationHelper.openSearchFragment(getSupportFragmentManager(),
-                            currentService.getServiceId(), "songs",
-                            new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
-                } else {
-                    NavigationHelper.openKioskFragment(getSupportFragmentManager(),
-                            currentService.getServiceId(), kioskId);
-                }
+                NavigationHelper.openKioskFragment(getSupportFragmentManager(),
+                        currentService.getServiceId(), kioskId);
                 break;
             }
             kioskMenuItemId++;
