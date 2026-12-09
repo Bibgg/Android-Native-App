@@ -114,6 +114,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      * to fetch/show the suggestions, in milliseconds.
      */
     private static final int SUGGESTIONS_DEBOUNCE = 120; //ms
+
+    // Avoid stopping on pages whose titles do not match the selected music language.
+    private static final int MAX_EMPTY_MUSIC_PAGES = 8;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -145,6 +148,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @State
     String musicLanguage;
+
+    private int consecutiveEmptyMusicPages;
 
     // these represents the last search
     @State
@@ -951,6 +956,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         // prepare search
         lastSearchedString = this.searchString;
         this.searchString = theSearchString;
+        consecutiveEmptyMusicPages = 0;
         infoListAdapter.clearStreamItemList();
         hideSuggestionsPanel();
         showMetaInfoInTextView(null, searchBinding.searchMetaInfoTextView,
@@ -1162,6 +1168,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             final List<InfoItem> searchItems = filterMusicItems(result.getRelatedItems());
             if (!searchItems.isEmpty()) {
                 infoListAdapter.addInfoItemList(searchItems);
+                consecutiveEmptyMusicPages = 0;
+            } else if (!TextUtils.isEmpty(musicLanguage) && Page.isValid(nextPage)) {
+                // Keep paging until language-matching songs are found; otherwise an empty
+                // first page prevents the user from scrolling far enough to request page two.
+                consecutiveEmptyMusicPages = 1;
+                showListFooter(true);
+                loadMoreItems();
+                return;
             } else {
                 infoListAdapter.clearStreamItemList();
                 showEmptyState();
@@ -1169,6 +1183,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             }
         }
 
+        showListFooter(Page.isValid(nextPage));
         super.handleResult(result);
     }
 
@@ -1199,7 +1214,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         });
 
         if ("ta".equals(musicLanguage)) {
-            return hasTamil;
+            // Tamil videos often use Latin-script film/song titles. Accept those only
+            // when the title explicitly identifies Tamil content; never accept generic
+            // English YouTube correction text such as "Do you mean?".
+            return hasTamil || containsAny(lowerTitle, new String[]{
+                    "tamil song", "tamil songs", "tamil music", "tamil video",
+                    "tamil audio", "tamil lyrical", "tamil official", "tamil album",
+                    "தமிழ்", "பாடல்", "பாடல்கள்", "பாட்டு", "இசை", "திரைப்பட பாடல்"
+            });
         }
         if ("ne".equals(musicLanguage)) {
             return (hasDevanagari && nepaliWords)
@@ -1233,6 +1255,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     private void handleSearchSuggestion() {
+        // Search correction banners such as "Did you mean?" are not useful in
+        // language-specific music feeds and can look like unrelated feed content.
+        if (!TextUtils.isEmpty(musicLanguage)) {
+            searchBinding.correctSuggestion.setVisibility(View.GONE);
+            searchSuggestion = null;
+            isCorrectedSearch = false;
+            return;
+        }
         if (TextUtils.isEmpty(searchSuggestion)) {
             searchBinding.correctSuggestion.setVisibility(View.GONE);
         } else {
@@ -1265,8 +1295,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public void handleNextItems(final ListExtractor.InfoItemsPage<?> result) {
-        showListFooter(false);
-        infoListAdapter.addInfoItemList(filterMusicItems(result.getItems()));
+        final List<InfoItem> matchingItems = filterMusicItems(result.getItems());
+        infoListAdapter.addInfoItemList(matchingItems);
 
         if (!result.getErrors().isEmpty()) {
             // nextPage should be non-null at this point, because it refers to the page
@@ -1288,6 +1318,28 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         // still holds the correct value during the error handling
         nextPage = result.getNextPage();
         super.handleNextItems(result);
+
+        if (!TextUtils.isEmpty(musicLanguage) && matchingItems.isEmpty()
+                && Page.isValid(nextPage)) {
+            consecutiveEmptyMusicPages++;
+            if (consecutiveEmptyMusicPages < MAX_EMPTY_MUSIC_PAGES) {
+                // Automatically skip irrelevant pages so the feed does not look broken
+                // when YouTube returns mixed-language or romanized titles.
+                showListFooter(true);
+                loadMoreItems();
+                return;
+            }
+        } else if (!matchingItems.isEmpty()) {
+            consecutiveEmptyMusicPages = 0;
+        }
+
+        showListFooter(Page.isValid(nextPage));
+        if (infoListAdapter.getItemsList().isEmpty() && !Page.isValid(nextPage)) {
+            showEmptyState();
+        } else if (infoListAdapter.getItemsList().isEmpty()
+                && consecutiveEmptyMusicPages >= MAX_EMPTY_MUSIC_PAGES) {
+            showEmptyState();
+        }
     }
 
     @Override
