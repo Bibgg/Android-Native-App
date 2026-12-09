@@ -31,9 +31,9 @@ import org.schabi.newpipe.fragments.list.search.SearchFragment;
 public class MusicFragment extends BaseFragment {
     private static final String[] TAB_TITLES = {"हिंदी", "नेपाली", "தமிழ்"};
     private static final String[] SEARCH_QUERIES = {
-            "हिंदी नए रिलीज़ गाने 2026 -English -Tamil -Nepali",
-            "नेपाली नयाँ गीत नयाँ रिलिज २०८३ -English -Hindi -Tamil",
-            "தமிழ் புதிய பாடல்கள் 2026 புதிய வெளியீடு -English -Hindi -Nepali"
+            "हिंदी नए रिलीज़ गाने 2026 -अंग्रेज़ी -तमिल -नेपाली",
+            "नेपाली नयाँ गीत नयाँ रिलिज २०८३ -अंग्रेजी -हिन्दी -तमिल",
+            "தமிழ் புதிய பாடல்கள் 2026 புதிய வெளியீடு -ஆங்கிலம் -இந்தி -நேபாளி"
     };
 
     @Nullable
