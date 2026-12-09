@@ -26,14 +26,14 @@ import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQu
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
 
 /**
- * Home TV tab content: separate, real YouTube Music search feeds for Hindi, Nepali and English.
+ * Home TV tab content: real YouTube Music search feeds for Hindi, Nepali and Tamil songs.
  */
 public class MusicFragment extends BaseFragment {
-    private static final String[] TAB_TITLES = {"Hindi", "Nepali", "English"};
+    private static final String[] TAB_TITLES = {"हिंदी", "नेपाली", "தமிழ்"};
     private static final String[] SEARCH_QUERIES = {
-            "latest new trending Hindi songs 2026",
-            "latest new trending Nepali songs 2026",
-            "latest new trending English songs 2026"
+            "हिंदी नए रिलीज़ गाने 2026 -English -Tamil -Nepali",
+            "नेपाली नयाँ गीत नयाँ रिलिज २०८३ -English -Hindi -Tamil",
+            "தமிழ் புதிய பாடல்கள் 2026 புதிய வெளியீடு -English -Hindi -Nepali"
     };
 
     @Nullable
