@@ -141,6 +141,10 @@ public final class ChannelTabHelper {
     public static boolean showChannelTab(final Context context,
                                          final SharedPreferences sharedPreferences,
                                          final String tab) {
+        // Shorts are surfaced only in the Home Feed carousel, not on channel pages.
+        if (ChannelTabs.SHORTS.equals(tab)) {
+            return false;
+        }
         final int key = ChannelTabHelper.getShowTabKey(tab);
         if (key == -1) {
             return false;
@@ -152,6 +156,9 @@ public final class ChannelTabHelper {
                                               final SharedPreferences sharedPreferences,
                                               final ListLinkHandler tab) {
         final List<String> contentFilters = tab.getContentFilters();
+        if (!contentFilters.isEmpty() && ChannelTabs.SHORTS.equals(contentFilters.get(0))) {
+            return false;
+        }
         if (contentFilters.isEmpty()) {
             return false; // this should never happen, but check just to be sure
         }
