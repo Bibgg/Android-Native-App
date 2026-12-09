@@ -139,7 +139,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     String[] refreshQueries;
 
     @State
-    int refreshQueryIndex = 0;
+    int refreshQueryIndex = -1;
 
     // these represents the last search
     @State
