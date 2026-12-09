@@ -318,15 +318,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     @Override
-    public void onDestroyView() {
-        if (musicSwipeRefreshLayout != null) {
-            musicSwipeRefreshLayout.setOnRefreshListener(null);
-            musicSwipeRefreshLayout = null;
-        }
-        super.onDestroyView();
-    }
-
-    @Override
     public void onPause() {
         super.onPause();
 
@@ -391,6 +382,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public void onDestroyView() {
         if (DEBUG) {
             Log.d(TAG, "onDestroyView() called");
+        }
+        if (musicSwipeRefreshLayout != null) {
+            musicSwipeRefreshLayout.setOnRefreshListener(null);
+            musicSwipeRefreshLayout = null;
         }
         unsetSearchListeners();
 
