@@ -23,8 +23,7 @@ import org.schabi.newpipe.fragments.BlankFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
-import org.schabi.newpipe.fragments.list.search.SearchFragment;
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
+import org.schabi.newpipe.fragments.list.MusicFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
@@ -222,7 +221,8 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return context.getString(R.string.tab_subscriptions);
+            return ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()
+                    ? "Music" : context.getString(R.string.tab_subscriptions);
         }
 
         @DrawableRes
@@ -232,7 +232,10 @@ public abstract class Tab {
         }
 
         @Override
-        public SubscriptionFragment getFragment(final Context context) {
+        public Fragment getFragment(final Context context) {
+            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
+                return new MusicFragment();
+            }
             return new SubscriptionFragment();
         }
 
@@ -366,10 +369,7 @@ public abstract class Tab {
         public Fragment getFragment(final Context context) throws ExtractionException {
             if ("live".equalsIgnoreCase(kioskId)
                     && kioskServiceId == ServiceList.YouTube.getServiceId()) {
-                return SearchFragment.getInstance(kioskServiceId,
-                        "latest trending Hindi Nepali English songs 2026",
-                        new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS},
-                        "upload_date");
+                return new MusicFragment();
             }
             return KioskFragment.getInstance(kioskServiceId, kioskId);
         }
