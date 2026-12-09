@@ -30,7 +30,6 @@ import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
 import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
 import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
-import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -232,8 +231,10 @@ public abstract class Tab {
         }
 
         @Override
-        public SubscriptionFragment getFragment(final Context context) {
-            return new SubscriptionFragment();
+        public KioskFragment getFragment(final Context context) throws ExtractionException {
+            // Reuse YouTube's native live kiosk. KioskFragment applies the app's preferred
+            // content country, falling back to the device locale's country.
+            return KioskFragment.getInstance(ServiceList.YouTube.getServiceId(), "live");
         }
 
     }
