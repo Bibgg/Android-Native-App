@@ -190,8 +190,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     public static SearchFragment getInstance(final int serviceId, final String searchString,
                                              final String[] contentFilter) {
+        return getInstance(serviceId, searchString, contentFilter, "");
+    }
+
+    public static SearchFragment getInstance(final int serviceId, final String searchString,
+                                             final String[] contentFilter,
+                                             final String sortFilter) {
         final SearchFragment searchFragment = new SearchFragment();
-        searchFragment.setQuery(serviceId, searchString, contentFilter, "");
+        searchFragment.setQuery(serviceId, searchString, contentFilter, sortFilter);
 
         if (!TextUtils.isEmpty(searchString)) {
             searchFragment.setSearchOnResume();
