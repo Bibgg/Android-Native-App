@@ -22,6 +22,8 @@ import org.schabi.newpipe.fragments.BlankFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
+import org.schabi.newpipe.fragments.list.search.SearchFragment;
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
@@ -346,6 +348,9 @@ public abstract class Tab {
         @DrawableRes
         @Override
         public int getTabIconRes(final Context context) {
+            if ("live".equalsIgnoreCase(kioskId)) {
+                return R.drawable.ic_music_note;
+            }
             final int kioskIcon = KioskTranslator.getKioskIcon(kioskId);
 
             if (kioskIcon <= 0) {
@@ -359,11 +364,9 @@ public abstract class Tab {
         public Fragment getFragment(final Context context) throws ExtractionException {
             if ("live".equalsIgnoreCase(kioskId)
                     && kioskServiceId == ServiceHelper.getSelectedServiceId(context)) {
-                return org.schabi.newpipe.fragments.list.search.SearchFragment.getInstance(
-                        kioskServiceId,
+                return SearchFragment.getInstance(kioskServiceId,
                         "latest trending Hindi Nepali English songs",
-                        new String[]{org.schabi.newpipe.extractor.services.youtube.linkHandler
-                                .YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
+                        new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
             }
             return KioskFragment.getInstance(kioskServiceId, kioskId);
         }
