@@ -16,6 +16,7 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.BlankFragment;
@@ -339,7 +340,8 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            if ("live".equalsIgnoreCase(kioskId)) {
+            if ("live".equalsIgnoreCase(kioskId)
+                    && kioskServiceId == ServiceList.YouTube.getServiceId()) {
                 return "Music";
             }
             return KioskTranslator.getTranslatedKioskName(kioskId, context);
@@ -363,7 +365,7 @@ public abstract class Tab {
         @Override
         public Fragment getFragment(final Context context) throws ExtractionException {
             if ("live".equalsIgnoreCase(kioskId)
-                    && kioskServiceId == ServiceHelper.getSelectedServiceId(context)) {
+                    && kioskServiceId == ServiceList.YouTube.getServiceId()) {
                 return SearchFragment.getInstance(kioskServiceId,
                         "latest trending Hindi Nepali English songs",
                         new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
