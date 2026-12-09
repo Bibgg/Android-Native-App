@@ -206,6 +206,7 @@ public final class VideoDetailFragment
     @State
     protected boolean autoPlayEnabled = true;
     private boolean forceFullscreen = false;
+    private boolean forceAutoPlay = false;
 
     @Nullable
     private StreamInfo currentInfo = null;
@@ -1240,6 +1241,10 @@ public final class VideoDetailFragment
         this.autoPlayEnabled = autoPlay;
     }
 
+    public void setForceAutoPlay(final boolean force) {
+        this.forceAutoPlay = force;
+    }
+
     private void startOnExternalPlayer(@NonNull final Context context,
                                        @NonNull final StreamInfo info,
                                        @NonNull final Stream selectedStream) {
@@ -1272,7 +1277,7 @@ public final class VideoDetailFragment
                 && !isExternalPlayerEnabled()
                 && (!isPlayerAvailable() || player.videoPlayerSelected())
                 && bottomSheetState != BottomSheetBehavior.STATE_HIDDEN
-                && PlayerHelper.isAutoplayAllowedByUser(requireContext());
+                && (forceAutoPlay || PlayerHelper.isAutoplayAllowedByUser(requireContext()));
     }
 
     private void tryAddVideoPlayerView() {
