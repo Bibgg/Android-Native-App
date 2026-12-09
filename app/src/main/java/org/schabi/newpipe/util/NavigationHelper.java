@@ -380,8 +380,15 @@ public final class NavigationHelper {
 
     public static void openSearchFragment(final FragmentManager fragmentManager,
                                           final int serviceId, final String searchString) {
+        openSearchFragment(fragmentManager, serviceId, searchString, new String[0]);
+    }
+
+    public static void openSearchFragment(final FragmentManager fragmentManager,
+                                          final int serviceId, final String searchString,
+                                          final String[] contentFilter) {
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, SearchFragment.getInstance(serviceId, searchString))
+                .replace(R.id.fragment_holder,
+                        SearchFragment.getInstance(serviceId, searchString, contentFilter))
                 .addToBackStack(SEARCH_FRAGMENT_TAG)
                 .commit();
     }
