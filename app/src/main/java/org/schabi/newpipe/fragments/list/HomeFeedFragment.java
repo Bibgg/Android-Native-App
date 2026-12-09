@@ -16,7 +16,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.kiosk.KioskInfo;
 import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
@@ -25,6 +27,7 @@ import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.StreamTypeUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +44,42 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
  */
 public class HomeFeedFragment extends DefaultKioskFragment {
     private Disposable shortsRequest;
+
+    /**
+     * The Home surface is a videos-only discovery feed. Live streams belong exclusively
+     * to the dedicated Subscriptions/Live tab, never to Home or its Shorts shelf.
+     */
+    @Override
+    public void handleResult(@NonNull final KioskInfo result) {
+        result.setRelatedItems(withoutLiveStreams(result.getRelatedItems()));
+        super.handleResult(result);
+    }
+
+    @Override
+    public void handleNextItems(
+            @NonNull final ListExtractor.InfoItemsPage<StreamInfoItem> result) {
+        final List<StreamInfoItem> videos = withoutLiveStreams(result.getItems());
+        super.handleNextItems(new ListExtractor.InfoItemsPage<>(
+                videos, result.getNextPage(), result.getErrors()));
+
+        // A page containing only live streams must not create a dead end in Home.
+        // Continue with the next page until regular videos arrive or the source ends.
+        if (videos.isEmpty() && hasMoreItems()) {
+            loadMoreItems();
+        }
+    }
+
+    @NonNull
+    private List<StreamInfoItem> withoutLiveStreams(
+            @NonNull final List<StreamInfoItem> items) {
+        final List<StreamInfoItem> videos = new ArrayList<>();
+        for (final StreamInfoItem item : items) {
+            if (!StreamTypeUtil.isLiveStream(item.getStreamType())) {
+                videos.add(item);
+            }
+        }
+        return videos;
+    }
 
     @Nullable
     @Override
@@ -119,7 +158,9 @@ public class HomeFeedFragment extends DefaultKioskFragment {
                     }
                     final List<InfoItem> shorts = new ArrayList<>();
                     for (final InfoItem item : result.getRelatedItems()) {
-                        if (item instanceof StreamInfoItem) {
+                        if (item instanceof StreamInfoItem
+                                && !StreamTypeUtil.isLiveStream(
+                                ((StreamInfoItem) item).getStreamType())) {
                             shorts.add(item);
                         }
                     }
