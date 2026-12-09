@@ -221,23 +221,17 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
-                return "Music";
-            }
             return context.getString(R.string.tab_subscriptions);
         }
 
         @DrawableRes
         @Override
         public int getTabIconRes(final Context context) {
-            return R.drawable.ic_tv;
+            return R.drawable.ic_subscriptions;
         }
 
         @Override
-        public Fragment getFragment(final Context context) {
-            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
-                return new MusicFragment();
-            }
+        public SubscriptionFragment getFragment(final Context context) {
             return new SubscriptionFragment();
         }
 
