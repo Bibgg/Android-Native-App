@@ -54,6 +54,7 @@ import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
+import org.schabi.newpipe.fragments.list.HomeFeedFragment;
 import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
 import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
 import org.schabi.newpipe.local.subscription.SubscriptionFragment;
@@ -573,7 +574,10 @@ public final class NavigationHelper {
     }
 
     public static void openFeedFragment(final FragmentManager fragmentManager) {
-        openFeedFragment(fragmentManager, FeedGroupEntity.GROUP_ALL_ID, null);
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, new HomeFeedFragment())
+                .addToBackStack(null)
+                .commit();
     }
 
     public static void openFeedFragment(final FragmentManager fragmentManager, final long groupId,
