@@ -47,6 +47,7 @@ import androidx.core.view.SoftwareKeyboardControllerCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.evernote.android.state.State;
 
@@ -83,6 +84,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -141,6 +143,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @State
     int refreshQueryIndex = -1;
 
+    @State
+    String musicLanguage;
+
     // these represents the last search
     @State
     String lastSearchedString;
@@ -176,6 +181,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     //////////////////////////////////////////////////////////////////////////*/
 
     private FragmentSearchBinding searchBinding;
+    @Nullable
+    private SwipeRefreshLayout musicSwipeRefreshLayout;
 
     private View searchToolbarContainer;
     private EditText searchEditText;
@@ -209,9 +216,17 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public static SearchFragment getInstance(final int serviceId, final String searchString,
                                              final String[] contentFilter,
                                              final String[] refreshQueries) {
+        return getInstance(serviceId, searchString, contentFilter, refreshQueries, null);
+    }
+
+    public static SearchFragment getInstance(final int serviceId, final String searchString,
+                                             final String[] contentFilter,
+                                             final String[] refreshQueries,
+                                             final String musicLanguage) {
         final SearchFragment searchFragment = getInstance(
                 serviceId, searchString, contentFilter, "");
         searchFragment.refreshQueries = refreshQueries;
+        searchFragment.musicLanguage = musicLanguage;
         return searchFragment;
     }
 
@@ -262,6 +277,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
         searchBinding = FragmentSearchBinding.bind(rootView);
+        musicSwipeRefreshLayout = rootView.findViewById(R.id.music_swipe_refresh);
+        if (musicSwipeRefreshLayout != null) {
+            final boolean isMusicFeed = refreshQueries != null && refreshQueries.length > 0;
+            musicSwipeRefreshLayout.setEnabled(isMusicFeed);
+            if (isMusicFeed) {
+                musicSwipeRefreshLayout.setOnRefreshListener(this::reloadContent);
+            }
+        }
         super.onViewCreated(rootView, savedInstanceState);
 
         updateService();
@@ -298,6 +321,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public void onPause() {
         super.onPause();
 
+        if (musicSwipeRefreshLayout != null) {
+            musicSwipeRefreshLayout.setRefreshing(false);
+        }
         wasSearchFocused = searchEditText.hasFocus();
 
         if (searchDisposable != null) {
@@ -955,7 +981,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 sortFilter)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .doOnEvent((searchResult, throwable) -> isLoading.set(false))
+                .doOnEvent((searchResult, throwable) -> {
+                    isLoading.set(false);
+                    if (musicSwipeRefreshLayout != null) {
+                        musicSwipeRefreshLayout.setRefreshing(false);
+                    }
+                })
                 .subscribe(this::handleResult, this::onItemError);
 
     }
@@ -1124,8 +1155,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         nextPage = result.getNextPage();
 
         if (infoListAdapter.getItemsList().isEmpty()) {
-            if (!result.getRelatedItems().isEmpty()) {
-                infoListAdapter.addInfoItemList(result.getRelatedItems());
+            final List<InfoItem> searchItems = filterMusicItems(result.getRelatedItems());
+            if (!searchItems.isEmpty()) {
+                infoListAdapter.addInfoItemList(searchItems);
             } else {
                 infoListAdapter.clearStreamItemList();
                 showEmptyState();
@@ -1134,6 +1166,66 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
 
         super.handleResult(result);
+    }
+
+    private List<InfoItem> filterMusicItems(final List<? extends InfoItem> items) {
+        if (musicLanguage == null || musicLanguage.isEmpty()) {
+            return new ArrayList<>(items);
+        }
+        return items.stream()
+                .filter(this::matchesMusicLanguage)
+                .collect(Collectors.toList());
+    }
+
+    private boolean matchesMusicLanguage(final InfoItem item) {
+        final String title = item.getName() == null ? "" : item.getName();
+        final String lowerTitle = title.toLowerCase(Locale.ROOT);
+        final boolean hasDevanagari = containsCharacterInRange(title, 0x0900, 0x097F);
+        final boolean hasTamil = containsCharacterInRange(title, 0x0B80, 0x0BFF);
+        final boolean nepaliWords = containsAny(lowerTitle, new String[]{
+                "नेपाली", "नयाँ", "तिमी", "तिम्रो", "मेरो", "हाम्रो", "छु", "छैन",
+                "गर्छु", "गर्दै", "बाट", "लाई", "छ", "माया", "गीत", "लोकदोहोरी",
+                "nepali", "nepal", "naya", "timi", "timro", "mero", "hamro",
+                "chha", "cha", "maya", "lok dohori"
+        });
+        final boolean hindiWords = containsAny(lowerTitle, new String[]{
+                "हिंदी", "हिन्दी", "नया", "नए", "गाना", "गाने", "दिल", "तेरा",
+                "मेरी", "तुम", "प्यार", "इश्क", "बॉलीवुड", "hindi", "bollywood",
+                "gana", "gaane", "pyaar", "ishq"
+        });
+
+        if ("ta".equals(musicLanguage)) {
+            return hasTamil;
+        }
+        if ("ne".equals(musicLanguage)) {
+            return (hasDevanagari && nepaliWords)
+                    || (!hasDevanagari && !hasTamil && nepaliWords);
+        }
+        if ("hi".equals(musicLanguage)) {
+            return !hasTamil && !nepaliWords
+                    && (hasDevanagari || hindiWords);
+        }
+        return true;
+    }
+
+    private boolean containsCharacterInRange(final String value,
+                                             final int start, final int end) {
+        for (int i = 0; i < value.length(); i++) {
+            final int character = value.charAt(i);
+            if (character >= start && character <= end) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsAny(final String value, final String[] words) {
+        for (final String word : words) {
+            if (value.contains(word)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void handleSearchSuggestion() {
@@ -1170,7 +1262,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void handleNextItems(final ListExtractor.InfoItemsPage<?> result) {
         showListFooter(false);
-        infoListAdapter.addInfoItemList(result.getItems());
+        infoListAdapter.addInfoItemList(filterMusicItems(result.getItems()));
 
         if (!result.getErrors().isEmpty()) {
             // nextPage should be non-null at this point, because it refers to the page
