@@ -4,6 +4,7 @@
 
 package org.schabi.newpipe.fragments.list;
 
+import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,7 +24,6 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
-
 
 /**
  * Home TV tab content: separate, real YouTube Music search feeds for Hindi, Nepali and English.
