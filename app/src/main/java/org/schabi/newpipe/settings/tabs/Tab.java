@@ -22,6 +22,8 @@ import org.schabi.newpipe.fragments.BlankFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
+import org.schabi.newpipe.fragments.list.search.SearchFragment;
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
@@ -219,7 +221,7 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return context.getString(R.string.tab_subscriptions);
+            return "Music";
         }
 
         @DrawableRes
@@ -229,8 +231,11 @@ public abstract class Tab {
         }
 
         @Override
-        public SubscriptionFragment getFragment(final Context context) {
-            return new SubscriptionFragment();
+        public SearchFragment getFragment(final Context context) {
+            final int serviceId = ServiceHelper.getSelectedServiceId(context);
+            return SearchFragment.getInstance(serviceId,
+                    "latest trending Hindi Nepali English songs",
+                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
         }
 
     }
