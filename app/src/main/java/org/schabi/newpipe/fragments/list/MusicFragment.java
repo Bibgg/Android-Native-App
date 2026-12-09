@@ -31,9 +31,9 @@ import org.schabi.newpipe.fragments.list.search.SearchFragment;
 public class MusicFragment extends BaseFragment {
     private static final String[] TAB_TITLES = {"Hindi", "Nepali", "English"};
     private static final String[] SEARCH_QUERIES = {
-            "Hindi trending songs 2026",
-            "Nepali trending songs 2026",
-            "English trending songs 2026"
+            "latest new trending Hindi songs 2026",
+            "latest new trending Nepali songs 2026",
+            "latest new trending English songs 2026"
     };
 
     @Nullable
@@ -74,8 +74,7 @@ public class MusicFragment extends BaseFragment {
             return SearchFragment.getInstance(
                     ServiceList.YouTube.getServiceId(),
                     SEARCH_QUERIES[position],
-                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS},
-                    "upload_date");
+                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
         }
 
         @Nullable
