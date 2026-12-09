@@ -67,7 +67,9 @@ import org.schabi.newpipe.databinding.InstanceSpinnerLayoutBinding;
 import org.schabi.newpipe.databinding.ToolbarLayoutBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.services.peertube.PeertubeInstance;
@@ -299,10 +301,15 @@ public class MainActivity extends AppCompatActivity {
         int kioskMenuItemId = 0;
 
         for (final String ks : service.getKioskList().getAvailableKiosks()) {
+            final boolean youtubeSongsEntry = "live".equals(ks)
+                    && currentServiceId == ServiceList.YouTube.getServiceId();
+            final String kioskTitle = youtubeSongsEntry
+                    ? "Songs" : KioskTranslator.getTranslatedKioskName(ks, this);
+            final int kioskIcon = youtubeSongsEntry
+                    ? R.drawable.ic_music_note : KioskTranslator.getKioskIcon(ks);
             drawerLayoutBinding.navigation.getMenu()
-                    .add(R.id.menu_kiosks_group, kioskMenuItemId, 0, KioskTranslator
-                            .getTranslatedKioskName(ks, this))
-                    .setIcon(KioskTranslator.getKioskIcon(ks));
+                    .add(R.id.menu_kiosks_group, kioskMenuItemId, 0, kioskTitle)
+                    .setIcon(kioskIcon);
             kioskMenuItemId++;
         }
 
@@ -376,8 +383,17 @@ public class MainActivity extends AppCompatActivity {
         int kioskMenuItemId = 0;
         for (final String kioskId : currentService.getKioskList().getAvailableKiosks()) {
             if (kioskMenuItemId == item.getItemId()) {
-                NavigationHelper.openKioskFragment(getSupportFragmentManager(),
-                        currentService.getServiceId(), kioskId);
+                if ("live".equals(kioskId)
+                        && currentService.getServiceId() == ServiceList.YouTube.getServiceId()) {
+                    // Reuse YouTube's native music-only search filter so this section never
+                    // displays live streams or ordinary non-music videos.
+                    NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                            currentService.getServiceId(), "songs",
+                            new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
+                } else {
+                    NavigationHelper.openKioskFragment(getSupportFragmentManager(),
+                            currentService.getServiceId(), kioskId);
+                }
                 break;
             }
             kioskMenuItemId++;
