@@ -34,25 +34,26 @@ public class MusicFragment extends BaseFragment {
     private static final String[] SEARCH_QUERIES = {
             "हिंदी नए बॉलीवुड गाने 2026 आधिकारिक म्यूजिक वीडियो",
             "नेपाली नयाँ गीत २०८३ नयाँ म्युजिक भिडियो",
-            "தமிழ் புதிய பாடல்கள் 2026 புதிய இசை காணொளிகள்"
+            "தமிழ் புதிய பாடல்கள் 2026 அதிகாரப்பூர்வ இசை காணொளிகள்"
     };
 
-    // Rotate through different native-language discovery searches on pull-to-refresh.
+    // Rotate through native-language discovery searches on pull-to-refresh.
+    // Keep every query in its own language so YouTube does not switch the feed to English.
     private static final String[][] REFRESH_QUERIES = {
             {
                     "हिंदी आज के नए बॉलीवुड गाने आधिकारिक वीडियो",
                     "हिंदी नए फिल्मी गाने लोकप्रिय म्यूजिक वीडियो",
-                    "Hindi latest Bollywood songs official music videos"
+                    "आज के लोकप्रिय हिंदी फिल्मी गाने"
             },
             {
                     "नेपाली आजका नयाँ गीत आधिकारिक म्युजिक भिडियो",
                     "नेपाली नयाँ लोक दोहोरी आधुनिक गीत",
-                    "Nepali latest songs official music videos"
+                    "आजका लोकप्रिय नेपाली आधुनिक गीत"
             },
             {
                     "தமிழ் இன்று புதிய பாடல்கள் அதிகாரப்பூர்வ இசை வீடியோ",
                     "தமிழ் புதிய திரைப்பட பாடல்கள்",
-                    "Tamil latest songs official music videos"
+                    "இன்றைய பிரபலமான தமிழ் பாடல்கள் புதிய இசை வீடியோக்கள்"
             }
     };
 
