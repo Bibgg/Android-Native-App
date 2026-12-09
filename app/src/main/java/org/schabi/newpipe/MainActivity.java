@@ -130,7 +130,9 @@ public class MainActivity extends AppCompatActivity {
     private static final int ITEM_ID_SETTINGS = 0;
     private static final int ITEM_ID_DONATION = 1;
     private static final int ITEM_ID_ABOUT = 2;
-    private static final int ITEM_ID_YOUTUBE_SONGS = 1000;
+    private static final int ITEM_ID_YOUTUBE_HINDI_SONGS = 1000;
+    private static final int ITEM_ID_YOUTUBE_NEPALI_SONGS = 1001;
+    private static final int ITEM_ID_YOUTUBE_ENGLISH_SONGS = 1002;
 
     private static final int ORDER = 0;
     public static final String KEY_IS_IN_BACKGROUND = "is_in_background";
@@ -314,10 +316,16 @@ public class MainActivity extends AppCompatActivity {
             kioskMenuItemId++;
         }
 
-        // Add Songs as a separate entry, not as a renamed Live kiosk.
+        // Add real YouTube Music song searches. Never route this section to the Live kiosk.
         if (currentServiceId == ServiceList.YouTube.getServiceId()) {
             drawerLayoutBinding.navigation.getMenu()
-                    .add(R.id.menu_kiosks_group, ITEM_ID_YOUTUBE_SONGS, 0, "Songs")
+                    .add(R.id.menu_kiosks_group, ITEM_ID_YOUTUBE_HINDI_SONGS, 0, "Hindi Songs")
+                    .setIcon(R.drawable.ic_music_note);
+            drawerLayoutBinding.navigation.getMenu()
+                    .add(R.id.menu_kiosks_group, ITEM_ID_YOUTUBE_NEPALI_SONGS, 1, "Nepali Songs")
+                    .setIcon(R.drawable.ic_music_note);
+            drawerLayoutBinding.navigation.getMenu()
+                    .add(R.id.menu_kiosks_group, ITEM_ID_YOUTUBE_ENGLISH_SONGS, 2, "English Songs")
                     .setIcon(R.drawable.ic_music_note);
         }
 
@@ -388,13 +396,29 @@ public class MainActivity extends AppCompatActivity {
 
     private void kioskSelected(final MenuItem item) throws ExtractionException {
         final StreamingService currentService = ServiceHelper.getSelectedService(this);
-        if (item.getItemId() == ITEM_ID_YOUTUBE_SONGS
-                && currentService.getServiceId() == ServiceList.YouTube.getServiceId()) {
-            // Keep the results music-only while searching across Hindi, Nepali and English.
-            NavigationHelper.openSearchFragment(getSupportFragmentManager(),
-                    currentService.getServiceId(), "Hindi Nepali English songs",
-                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
-            return;
+        if (currentService.getServiceId() == ServiceList.YouTube.getServiceId()) {
+            final String songQuery;
+            switch (item.getItemId()) {
+                case ITEM_ID_YOUTUBE_HINDI_SONGS:
+                    songQuery = "Hindi songs";
+                    break;
+                case ITEM_ID_YOUTUBE_NEPALI_SONGS:
+                    songQuery = "Nepali songs";
+                    break;
+                case ITEM_ID_YOUTUBE_ENGLISH_SONGS:
+                    songQuery = "English songs";
+                    break;
+                default:
+                    songQuery = null;
+                    break;
+            }
+            if (songQuery != null) {
+                // MUSIC_SONGS uses YouTube Music's song search extractor, not Live streams.
+                NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                        currentService.getServiceId(), songQuery,
+                        new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS});
+                return;
+            }
         }
         int kioskMenuItemId = 0;
         for (final String kioskId : currentService.getKioskList().getAvailableKiosks()) {
