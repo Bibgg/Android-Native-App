@@ -58,6 +58,8 @@ import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.MetaInfo;
 import org.schabi.newpipe.extractor.NewPipe;
@@ -1026,6 +1028,30 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     protected boolean hasMoreItems() {
         return Page.isValid(nextPage);
+    }
+
+    @Override
+    protected void onStreamSelected(final StreamInfoItem selectedItem) {
+        onItemSelected(selectedItem);
+        final List<StreamInfoItem> queueItems = new ArrayList<>();
+        int selectedIndex = -1;
+        for (final InfoItem item : infoListAdapter.getItemsList()) {
+            if (item instanceof StreamInfoItem) {
+                final StreamInfoItem streamItem = (StreamInfoItem) item;
+                if (selectedIndex < 0 && streamItem.getUrl().equals(selectedItem.getUrl())) {
+                    selectedIndex = queueItems.size();
+                }
+                queueItems.add(streamItem);
+            }
+        }
+        if (selectedIndex < 0) {
+            queueItems.add(selectedItem);
+            selectedIndex = queueItems.size() - 1;
+        }
+        final SinglePlayQueue queue = new SinglePlayQueue(queueItems, selectedIndex);
+        NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
+                selectedItem.getServiceId(), selectedItem.getUrl(), selectedItem.getName(),
+                queue, false, true);
     }
 
     @Override
