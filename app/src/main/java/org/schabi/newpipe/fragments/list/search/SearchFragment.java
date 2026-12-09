@@ -318,6 +318,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     @Override
+    public void onDestroyView() {
+        if (musicSwipeRefreshLayout != null) {
+            musicSwipeRefreshLayout.setOnRefreshListener(null);
+            musicSwipeRefreshLayout = null;
+        }
+        super.onDestroyView();
+    }
+
+    @Override
     public void onPause() {
         super.onPause();
 
@@ -1184,9 +1193,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         final boolean hasTamil = containsCharacterInRange(title, 0x0B80, 0x0BFF);
         final boolean nepaliWords = containsAny(lowerTitle, new String[]{
                 "नेपाली", "नयाँ", "तिमी", "तिम्रो", "मेरो", "हाम्रो", "छु", "छैन",
-                "गर्छु", "गर्दै", "बाट", "लाई", "छ", "माया", "गीत", "लोकदोहोरी",
+                "गर्छु", "गर्दै", "बाट", "लाई", "लोकदोहोरी",
                 "nepali", "nepal", "naya", "timi", "timro", "mero", "hamro",
-                "chha", "cha", "maya", "lok dohori"
+                "chha", "lok dohori"
         });
         final boolean hindiWords = containsAny(lowerTitle, new String[]{
                 "हिंदी", "हिन्दी", "नया", "नए", "गाना", "गाने", "दिल", "तेरा",
