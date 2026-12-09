@@ -353,7 +353,8 @@ public abstract class Tab {
         @DrawableRes
         @Override
         public int getTabIconRes(final Context context) {
-            if ("live".equalsIgnoreCase(kioskId)) {
+            if ("live".equalsIgnoreCase(kioskId)
+                    && kioskServiceId == ServiceList.YouTube.getServiceId()) {
                 return R.drawable.ic_music_note;
             }
             final int kioskIcon = KioskTranslator.getKioskIcon(kioskId);
