@@ -1,0 +1,93 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package org.schabi.newpipe.fragments.list;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.viewpager.widget.ViewPager;
+
+import com.google.android.material.tabs.TabLayout;
+
+import org.schabi.newpipe.BaseFragment;
+import org.schabi.newpipe.R;
+import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
+import org.schabi.newpipe.fragments.list.search.SearchFragment;
+
+import androidx.fragment.app.FragmentStatePagerAdapterMenuWorkaround;
+
+/**
+ * Home TV tab content: separate, real YouTube Music search feeds for Hindi, Nepali and English.
+ */
+public class MusicFragment extends BaseFragment {
+    private static final String[] TAB_TITLES = {"Hindi", "Nepali", "English"};
+    private static final String[] SEARCH_QUERIES = {
+            "Hindi trending songs 2026",
+            "Nepali trending songs 2026",
+            "English trending songs 2026"
+    };
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull final LayoutInflater inflater,
+                             @Nullable final ViewGroup container,
+                             @Nullable final Bundle savedInstanceState) {
+        final LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        final TabLayout tabs = new TabLayout(requireContext());
+        tabs.setTabMode(TabLayout.MODE_FIXED);
+        tabs.setTabGravity(TabLayout.GRAVITY_FILL);
+
+        final ViewPager pager = new ViewPager(requireContext());
+        pager.setId(R.id.music_language_pager);
+        pager.setOffscreenPageLimit(1);
+
+        root.addView(tabs, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(pager, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        pager.setAdapter(new MusicPagerAdapter(getChildFragmentManager()));
+        tabs.setupWithViewPager(pager);
+        return root;
+    }
+
+    private static final class MusicPagerAdapter extends
+            FragmentStatePagerAdapterMenuWorkaround {
+        private MusicPagerAdapter(@NonNull final FragmentManager fragmentManager) {
+            super(fragmentManager, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
+        }
+
+        @NonNull
+        @Override
+        public Fragment getItem(final int position) {
+            return SearchFragment.getInstance(
+                    ServiceList.YouTube.getServiceId(),
+                    SEARCH_QUERIES[position],
+                    new String[]{YoutubeSearchQueryHandlerFactory.MUSIC_SONGS},
+                    "upload_date");
+        }
+
+        @Nullable
+        @Override
+        public CharSequence getPageTitle(final int position) {
+            return TAB_TITLES[position];
+        }
+
+        @Override
+        public int getCount() {
+            return TAB_TITLES.length;
+        }
+    }
+}
