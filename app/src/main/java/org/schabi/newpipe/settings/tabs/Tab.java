@@ -221,8 +221,7 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()
-                    ? "Music" : context.getString(R.string.tab_subscriptions);
+            return context.getString(R.string.tab_subscriptions);
         }
 
         @DrawableRes
@@ -232,10 +231,7 @@ public abstract class Tab {
         }
 
         @Override
-        public Fragment getFragment(final Context context) {
-            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
-                return new MusicFragment();
-            }
+        public SubscriptionFragment getFragment(final Context context) {
             return new SubscriptionFragment();
         }
 
@@ -511,17 +507,26 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
+            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
+                return "Music";
+            }
             return KioskTranslator.getTranslatedKioskName(getDefaultKioskId(context), context);
         }
 
         @DrawableRes
         @Override
         public int getTabIconRes(final Context context) {
+            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
+                return R.drawable.ic_tv;
+            }
             return KioskTranslator.getKioskIcon(getDefaultKioskId(context));
         }
 
         @Override
-        public DefaultKioskFragment getFragment(final Context context) {
+        public Fragment getFragment(final Context context) {
+            if (ServiceHelper.getSelectedServiceId(context) == ServiceList.YouTube.getServiceId()) {
+                return new MusicFragment();
+            }
             return new DefaultKioskFragment();
         }
 
