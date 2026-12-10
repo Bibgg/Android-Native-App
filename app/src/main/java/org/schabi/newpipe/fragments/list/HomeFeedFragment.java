@@ -126,7 +126,8 @@ public class HomeFeedFragment extends DefaultKioskFragment {
             localVideosProgress.setVisibility(View.GONE);
         }
         if (localVideosStatus != null) {
-            localVideosStatus.setText("Tap here to allow approximate location and discover nearby videos");
+            localVideosStatus.setText("Tap here to allow approximate location "
+                    + "and discover nearby videos");
             localVideosStatus.setClickable(true);
             localVideosStatus.setOnClickListener(view -> {
                 locationPermissionRequested = false;
