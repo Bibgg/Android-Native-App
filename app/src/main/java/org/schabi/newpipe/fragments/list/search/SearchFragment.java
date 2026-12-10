@@ -285,9 +285,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         searchBinding = FragmentSearchBinding.bind(rootView);
         musicSwipeRefreshLayout = rootView.findViewById(R.id.music_swipe_refresh);
         if (musicSwipeRefreshLayout != null) {
-            final boolean isMusicFeed = refreshQueries != null && refreshQueries.length > 0;
-            musicSwipeRefreshLayout.setEnabled(isMusicFeed);
-            if (isMusicFeed) {
+            final boolean hasRefreshQuery = refreshQueries != null && refreshQueries.length > 0;
+            final boolean hasSearchResults = !TextUtils.isEmpty(searchString);
+            final boolean canRefresh = hasRefreshQuery || hasSearchResults;
+            musicSwipeRefreshLayout.setEnabled(canRefresh);
+            if (canRefresh) {
                 musicSwipeRefreshLayout.setOnRefreshListener(this::reloadContent);
             }
         }
