@@ -3,194 +3,195 @@
  */
 package org.schabi.newpipe.fragments.list;
 
-import android.view.Gravity;
+import android.annotation.SuppressLint;
+import android.graphics.Bitmap;
+import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.ListExtractor;
-import org.schabi.newpipe.extractor.ServiceList;
-import org.schabi.newpipe.extractor.kiosk.KioskInfo;
-import org.schabi.newpipe.extractor.search.SearchInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
-import org.schabi.newpipe.info_list.InfoListAdapter;
-import org.schabi.newpipe.info_list.ItemViewMode;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-import org.schabi.newpipe.util.ExtractorHelper;
-import org.schabi.newpipe.util.NavigationHelper;
-import org.schabi.newpipe.util.StreamTypeUtil;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Supplier;
-
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.disposables.Disposable;
-import io.reactivex.rxjava3.schedulers.Schedulers;
+import org.schabi.newpipe.BaseFragment;
+import org.schabi.newpipe.R;
 
 /**
- * YouTube-style home surface: the selected service's normal discovery feed with a Shorts
- * carousel embedded at the top. Shorts are deliberately not registered as a separate tab.
+ * YouTube mobile web Home surface hosted inside the app.
+ *
+ * This intentionally uses YouTube's own mobile website for its familiar Home,
+ * Shorts, search, subscriptions and watch experience. Music remains a separate tab.
  */
-public class HomeFeedFragment extends DefaultKioskFragment {
-    private Disposable shortsRequest;
+public class HomeFeedFragment extends BaseFragment {
+    private static final String HOME_URL = "https://m.youtube.com/";
+    private static final String STATE_WEB_VIEW = "home_youtube_web_view";
 
-    /**
-     * The Home surface is a videos-only discovery feed. Live streams belong exclusively
-     * to the dedicated Subscriptions/Live tab, never to Home or its Shorts shelf.
-     */
-    @Override
-    public void handleResult(@NonNull final KioskInfo result) {
-        result.setRelatedItems(withoutLiveStreams(result.getRelatedItems()));
-        super.handleResult(result);
-    }
-
-    @Override
-    public void handleNextItems(
-            @NonNull final ListExtractor.InfoItemsPage<StreamInfoItem> result) {
-        final List<StreamInfoItem> videos = withoutLiveStreams(result.getItems());
-        super.handleNextItems(new ListExtractor.InfoItemsPage<>(
-                videos, result.getNextPage(), result.getErrors()));
-
-        // A page containing only live streams must not create a dead end in Home.
-        // Continue with the next page until regular videos arrive or the source ends.
-        if (videos.isEmpty() && hasMoreItems()) {
-            loadMoreItems();
-        }
-    }
-
-    @NonNull
-    private List<StreamInfoItem> withoutLiveStreams(
-            @NonNull final List<StreamInfoItem> items) {
-        final List<StreamInfoItem> videos = new ArrayList<>();
-        for (final StreamInfoItem item : items) {
-            if (!StreamTypeUtil.isLiveStream(item.getStreamType())) {
-                videos.add(item);
-            }
-        }
-        return videos;
-    }
+    private WebView webView;
+    private SwipeRefreshLayout swipeRefresh;
+    private ProgressBar progressBar;
 
     @Nullable
     @Override
-    protected Supplier<View> getListHeaderSupplier() {
-        return this::createHomeHeader;
+    public View onCreateView(@NonNull final LayoutInflater inflater,
+                             @Nullable final ViewGroup container,
+                             @Nullable final Bundle savedInstanceState) {
+        final FrameLayout root = new FrameLayout(requireContext());
+
+        swipeRefresh = new SwipeRefreshLayout(requireContext());
+        swipeRefresh.setColorSchemeResources(R.color.primary);
+        root.addView(swipeRefresh, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        final FrameLayout webContainer = new FrameLayout(requireContext());
+        swipeRefresh.addView(webContainer, new SwipeRefreshLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        webView = new WebView(requireContext());
+        webView.setBackgroundColor(android.graphics.Color.BLACK);
+        webContainer.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        progressBar = new ProgressBar(requireContext(), null,
+                android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        progressBar.setProgress(0);
+        webContainer.addView(progressBar, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3), android.view.Gravity.TOP));
+
+        configureWebView();
+        swipeRefresh.setOnRefreshListener(() -> webView.reload());
+
+        if (savedInstanceState == null || !webView.restoreState(savedInstanceState).equals(webView)) {
+            if (savedInstanceState == null) {
+                webView.loadUrl(HOME_URL);
+            }
+        }
+        return root;
     }
 
-    private View createHomeHeader() {
-        final int padding = dp(16);
-        final LinearLayout header = new LinearLayout(requireContext());
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(0, dp(8), 0, dp(8));
+    @SuppressLint("SetJavaScriptEnabled")
+    private void configureWebView() {
+        final WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        final TextView title = new TextView(requireContext());
-        title.setText("Shorts");
-        title.setTextSize(20);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setPadding(padding, dp(8), padding, dp(8));
-        title.setCompoundDrawablePadding(dp(8));
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        header.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final LinearLayout row = new LinearLayout(requireContext());
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-
-        final ProgressBar progress = new ProgressBar(requireContext());
-        final TextView status = new TextView(requireContext());
-        status.setText("Loading Shorts…");
-        status.setPadding(padding, dp(12), padding, dp(12));
-        row.addView(progress, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        row.addView(status, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        header.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final RecyclerView shortsList = new RecyclerView(requireContext());
-        shortsList.setLayoutManager(new LinearLayoutManager(
-                requireContext(), RecyclerView.HORIZONTAL, false));
-        shortsList.setNestedScrollingEnabled(false);
-        shortsList.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        shortsList.setVisibility(View.GONE);
-        header.addView(shortsList, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
-
-        final InfoListAdapter shortsAdapter = new InfoListAdapter(requireContext()) {
-            @NonNull
+        webView.setWebChromeClient(new WebChromeClient() {
             @Override
-            public RecyclerView.ViewHolder onCreateViewHolder(
-                    @NonNull final ViewGroup parent, final int viewType) {
-                final RecyclerView.ViewHolder holder = super.onCreateViewHolder(parent, viewType);
-                holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(
-                        dp(220), ViewGroup.LayoutParams.MATCH_PARENT));
-                return holder;
+            public void onProgressChanged(final WebView view, final int newProgress) {
+                progressBar.setProgress(newProgress);
+                progressBar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                if (newProgress >= 100) {
+                    swipeRefresh.setRefreshing(false);
+                }
             }
-        };
-        shortsAdapter.setItemViewMode(ItemViewMode.CARD);
-        shortsAdapter.setOnStreamSelectedListener(item -> {
-            NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
-                    item.getServiceId(), item.getUrl(), item.getName(),
-                    new SinglePlayQueue(Collections.singletonList(item), 0), false, true);
         });
-        shortsList.setAdapter(shortsAdapter);
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(final WebView view, final String url,
+                                      @Nullable final Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                progressBar.setVisibility(View.VISIBLE);
+                swipeRefresh.setRefreshing(false);
+            }
 
-        if (shortsRequest != null) {
-            shortsRequest.dispose();
+            @Override
+            public void onPageFinished(final WebView view, final String url) {
+                super.onPageFinished(view, url);
+                progressBar.setVisibility(View.GONE);
+                swipeRefresh.setRefreshing(false);
+                hideLiveTiles(view);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(final WebView view,
+                                                    final WebResourceRequest request) {
+                final String scheme = request.getUrl().getScheme();
+                // Keep YouTube navigation, sign-in and playback inside this Home surface.
+                return !("https".equalsIgnoreCase(scheme)
+                        || "http".equalsIgnoreCase(scheme));
+            }
+        });
+    }
+
+    /**
+     * Hide obvious Live-labelled recommendation cards where the mobile site exposes
+     * the label in its rendered card text. This is a UI-level safeguard, not a guarantee
+     * that YouTube's server will never return a live stream.
+     */
+    private void hideLiveTiles(@NonNull final WebView view) {
+        final String script = "(function(){"
+                + "var selectors='ytm-video-with-context-renderer,ytm-rich-item-renderer,"
+                + "ytm-compact-video-renderer,ytd-rich-item-renderer,ytd-video-renderer';"
+                + "document.querySelectorAll(selectors).forEach(function(card){"
+                + "var t=(card.innerText||card.textContent||'').toLowerCase();"
+                + "if(t.indexOf('live now')>=0||t.indexOf('watching live')>=0"
+                + "||t.indexOf('live stream')>=0){card.style.display='none';}"
+                + "});})();";
+        view.evaluateJavascript(script, null);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (webView != null) {
+            webView.saveState(outState);
         }
-        shortsRequest = ExtractorHelper.searchFor(ServiceList.YouTube.getServiceId(),
-                        "#shorts", Collections.singletonList("videos"), "")
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((@NonNull final SearchInfo result) -> {
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-                    final List<InfoItem> shorts = new ArrayList<>();
-                    for (final InfoItem item : result.getRelatedItems()) {
-                        if (item instanceof StreamInfoItem
-                                && !StreamTypeUtil.isLiveStream(
-                                ((StreamInfoItem) item).getStreamType())) {
-                            shorts.add(item);
-                        }
-                    }
-                    progress.setVisibility(View.GONE);
-                    if (shorts.isEmpty()) {
-                        status.setText("Shorts are unavailable right now");
-                    } else {
-                        status.setVisibility(View.GONE);
-                        shortsList.setVisibility(View.VISIBLE);
-                        shortsAdapter.addInfoItemList(shorts);
-                    }
-                }, error -> {
-                    progress.setVisibility(View.GONE);
-                    status.setText("Shorts could not be loaded. Pull down to refresh.");
-                });
+    }
 
-        return header;
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.resumeTimers();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        if (webView != null) {
+            webView.onPause();
+            webView.pauseTimers();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (swipeRefresh != null) {
+            swipeRefresh.setOnRefreshListener(null);
+        }
+        if (webView != null) {
+            webView.stopLoading();
+            webView.loadUrl("about:blank");
+            webView.clearHistory();
+            webView.removeAllViews();
+            webView.destroy();
+            webView = null;
+        }
+        swipeRefresh = null;
+        progressBar = null;
+        super.onDestroyView();
     }
 
     private int dp(final int value) {
         return (int) (value * requireContext().getResources()
                 .getDisplayMetrics().density + 0.5f);
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (shortsRequest != null) {
-            shortsRequest.dispose();
-            shortsRequest = null;
-        }
-        super.onDestroyView();
     }
 }
