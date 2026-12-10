@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
@@ -44,11 +45,40 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
  */
 public class HomeFeedFragment extends DefaultKioskFragment {
     private Disposable shortsRequest;
+    private SwipeRefreshLayout homeSwipeRefreshLayout;
 
     /** Use full-width thumbnail cards like the YouTube Home feed, independent of global list mode. */
     @Override
     protected ItemViewMode getItemViewMode() {
         return ItemViewMode.CARD;
+    }
+
+    @Override
+    protected void initViews(@NonNull final View rootView,
+                             @Nullable final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+        homeSwipeRefreshLayout = rootView.findViewById(R.id.home_swipe_refresh);
+        if (homeSwipeRefreshLayout != null) {
+            homeSwipeRefreshLayout.setOnRefreshListener(this::reloadContent);
+        }
+    }
+
+    @Override
+    public void handleResult(@NonNull final KioskInfo result) {
+        super.handleResult(result);
+        stopHomeRefresh();
+    }
+
+    @Override
+    public void handleError() {
+        super.handleError();
+        stopHomeRefresh();
+    }
+
+    private void stopHomeRefresh() {
+        if (homeSwipeRefreshLayout != null) {
+            homeSwipeRefreshLayout.setRefreshing(false);
+        }
     }
 
     /**
@@ -193,6 +223,11 @@ public class HomeFeedFragment extends DefaultKioskFragment {
 
     @Override
     public void onDestroyView() {
+        stopHomeRefresh();
+        if (homeSwipeRefreshLayout != null) {
+            homeSwipeRefreshLayout.setOnRefreshListener(null);
+            homeSwipeRefreshLayout = null;
+        }
         if (shortsRequest != null) {
             shortsRequest.dispose();
             shortsRequest = null;
