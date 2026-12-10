@@ -417,6 +417,7 @@ public final class NavigationHelper {
                 playQueue, switchingPlayers, false);
     }
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public static void openVideoDetailFragment(@NonNull final Context context,
                                                @NonNull final FragmentManager fragmentManager,
                                                final int serviceId,
