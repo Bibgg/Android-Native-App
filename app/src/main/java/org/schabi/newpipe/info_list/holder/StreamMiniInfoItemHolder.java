@@ -22,12 +22,17 @@ import org.schabi.newpipe.views.AnimatedProgressBar;
 
 import java.util.concurrent.TimeUnit;
 
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.Disposable;
+
 public class StreamMiniInfoItemHolder extends InfoItemHolder {
     public final ImageView itemThumbnailView;
     public final TextView itemVideoTitleView;
     public final TextView itemUploaderView;
     public final TextView itemDurationView;
     private final AnimatedProgressBar itemProgressView;
+    private Disposable progressStateDisposable;
+    private String boundStreamUrl;
 
     StreamMiniInfoItemHolder(final InfoItemBuilder infoItemBuilder, final int layoutId,
                              final ViewGroup parent) {
@@ -52,6 +57,10 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
         }
         final StreamInfoItem item = (StreamInfoItem) infoItem;
 
+        disposeProgressStateLoad();
+        boundStreamUrl = item.getUrl();
+        itemProgressView.setVisibility(View.GONE);
+
         itemVideoTitleView.setText(item.getName());
         itemUploaderView.setText(item.getUploaderName());
 
@@ -61,19 +70,9 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
                     R.color.duration_background_color));
             itemDurationView.setVisibility(View.VISIBLE);
 
-            StreamStateEntity state2 = null;
             if (DependentPreferenceHelper
                     .getPositionsInListsEnabled(itemProgressView.getContext())) {
-                state2 = historyRecordManager.loadStreamState(infoItem)
-                        .blockingGet();
-            }
-            if (state2 != null) {
-                itemProgressView.setVisibility(View.VISIBLE);
-                itemProgressView.setMax((int) item.getDuration());
-                itemProgressView.setProgress((int) TimeUnit.MILLISECONDS
-                        .toSeconds(state2.getProgressMillis()));
-            } else {
-                itemProgressView.setVisibility(View.GONE);
+                loadProgressState(item, historyRecordManager);
             }
         } else if (StreamTypeUtil.isLiveStream(item.getStreamType())) {
             itemDurationView.setText(R.string.duration_live);
@@ -114,27 +113,57 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
     @Override
     public void updateState(final InfoItem infoItem,
                             final HistoryRecordManager historyRecordManager) {
-        final StreamInfoItem item = (StreamInfoItem) infoItem;
-
-        StreamStateEntity state = null;
-        if (DependentPreferenceHelper.getPositionsInListsEnabled(itemProgressView.getContext())) {
-            state = historyRecordManager
-                    .loadStreamState(infoItem)
-                    .blockingGet();
+        if (!(infoItem instanceof StreamInfoItem)) {
+            disposeProgressStateLoad();
+            itemProgressView.setVisibility(View.GONE);
+            return;
         }
-        if (state != null && item.getDuration() > 0
-                && !StreamTypeUtil.isLiveStream(item.getStreamType())) {
-            itemProgressView.setMax((int) item.getDuration());
-            if (itemProgressView.getVisibility() == View.VISIBLE) {
-                itemProgressView.setProgressAnimated((int) TimeUnit.MILLISECONDS
-                        .toSeconds(state.getProgressMillis()));
-            } else {
-                itemProgressView.setProgress((int) TimeUnit.MILLISECONDS
-                        .toSeconds(state.getProgressMillis()));
-                ViewUtils.animate(itemProgressView, true, 500);
-            }
-        } else if (itemProgressView.getVisibility() == View.VISIBLE) {
-            ViewUtils.animate(itemProgressView, false, 500);
+
+        final StreamInfoItem item = (StreamInfoItem) infoItem;
+        if (item.getDuration() <= 0
+                || !DependentPreferenceHelper.getPositionsInListsEnabled(
+                        itemProgressView.getContext())) {
+            disposeProgressStateLoad();
+            itemProgressView.setVisibility(View.GONE);
+            return;
+        }
+
+        if (!item.getUrl().equals(boundStreamUrl)) {
+            disposeProgressStateLoad();
+            boundStreamUrl = item.getUrl();
+        }
+        loadProgressState(item, historyRecordManager);
+    }
+
+    private void loadProgressState(final StreamInfoItem item,
+                                   final HistoryRecordManager historyRecordManager) {
+        disposeProgressStateLoad();
+        final String requestedUrl = item.getUrl();
+        progressStateDisposable = historyRecordManager.loadStreamState(item)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(state -> {
+                    if (!requestedUrl.equals(boundStreamUrl)) {
+                        return;
+                    }
+                    if (state == null || item.getDuration() <= 0) {
+                        itemProgressView.setVisibility(View.GONE);
+                        return;
+                    }
+                    itemProgressView.setMax((int) item.getDuration());
+                    itemProgressView.setProgress((int) TimeUnit.MILLISECONDS
+                            .toSeconds(state.getProgressMillis()));
+                    itemProgressView.setVisibility(View.VISIBLE);
+                }, error -> {
+                    if (requestedUrl.equals(boundStreamUrl)) {
+                        itemProgressView.setVisibility(View.GONE);
+                    }
+                });
+    }
+
+    public void disposeProgressStateLoad() {
+        if (progressStateDisposable != null) {
+            progressStateDisposable.dispose();
+            progressStateDisposable = null;
         }
     }
 
