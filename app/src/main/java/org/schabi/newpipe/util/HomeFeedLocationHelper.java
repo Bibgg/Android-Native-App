@@ -144,6 +144,6 @@ public final class HomeFeedLocationHelper {
             return address.getAdminArea();
         }).subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(callback, error -> callback.accept(null));
+                .subscribe(value -> callback.accept(value), error -> callback.accept(null));
     }
 }
