@@ -49,6 +49,8 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
  * together in one vertical feed; Shorts remain a shelf inside this same scroll surface.
  */
 public class HomeFeedFragment extends DefaultKioskFragment {
+    private static final int LOCATION_PERMISSION_REQUEST = 731;
+
     private Disposable shortsRequest;
     private SwipeRefreshLayout homeSwipeRefreshLayout;
     private ProgressBar localVideosProgress;
@@ -58,7 +60,6 @@ public class HomeFeedFragment extends DefaultKioskFragment {
     private Disposable localVideosRequest;
     private String resolvedLocality;
     private boolean locationPermissionRequested;
-    private static final int LOCATION_PERMISSION_REQUEST = 731;
 
     /** Use full-width thumbnail cards like the YouTube Home feed. */
     // Keep this independent of the global list mode.
