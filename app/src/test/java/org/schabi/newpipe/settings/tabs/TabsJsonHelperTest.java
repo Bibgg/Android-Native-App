@@ -41,8 +41,9 @@ public class TabsJsonHelperTest {
                 + "{\"" + JSON_TAB_ID_KEY + "\":" + 12345678 + "}" + "]}";
         final List<Tab> items = TabsJsonHelper.getTabsFromJson(emptyTabsJson);
 
-        assertEquals("Should ignore the tab with invalid id", 1, items.size());
-        assertEquals(blankTabId, items.get(0).getTabId());
+        assertEquals("Should ignore invalid id and insert Home Feed", 2, items.size());
+        assertEquals(Tab.Type.FEED.getTabId(), items.get(0).getTabId());
+        assertEquals("Should keep the valid blank tab", blankTabId, items.get(1).getTabId());
     }
 
     @Test
@@ -86,21 +87,18 @@ public class TabsJsonHelperTest {
 
     @Test
     public void testSaveAndReading() throws JsonParserException {
-        // Saving
         final Tab.BlankTab blankTab = new Tab.BlankTab();
         final Tab.DefaultKioskTab defaultKioskTab = new Tab.DefaultKioskTab();
         final Tab.SubscriptionsTab subscriptionsTab = new Tab.SubscriptionsTab();
         final Tab.ChannelTab channelTab = new Tab.ChannelTab(
                 666, "https://example.org", "testName");
         final Tab.KioskTab kioskTab = new Tab.KioskTab(123, "trending_key");
-        final Tab.FeedGroupTab feedGroupTab = new Tab.FeedGroupTab(
-                1L, "x", 123);
+        final Tab.FeedGroupTab feedGroupTab = new Tab.FeedGroupTab(1L, "x", 123);
 
         final List<Tab> tabs = Arrays.asList(
                 blankTab, defaultKioskTab, subscriptionsTab, channelTab, kioskTab, feedGroupTab);
         final String returnedJson = TabsJsonHelper.getJsonToSave(tabs);
 
-        // Reading
         final JsonObject jsonObject = JsonParser.object().from(returnedJson);
         assertTrue(jsonObject.containsKey(JSON_TABS_ARRAY_KEY));
         final JsonArray tabsFromArray = jsonObject.getArray(JSON_TABS_ARRAY_KEY);
@@ -134,8 +132,7 @@ public class TabsJsonHelperTest {
         assertEquals(kioskTab.getKioskId(), kioskTabFromReturnedJson.getKioskId());
 
         final Tab.FeedGroupTab grpTabFromReturnedJson = requireNonNull(
-                (Tab.FeedGroupTab) Tab.from((JsonObject) tabsFromArray.get(5)
-                ));
+                (Tab.FeedGroupTab) Tab.from((JsonObject) tabsFromArray.get(5)));
         assertEquals(feedGroupTab.getTabId(), grpTabFromReturnedJson.getTabId());
         assertEquals(feedGroupTab.getFeedGroupId(), grpTabFromReturnedJson.getFeedGroupId());
         assertEquals(feedGroupTab.getIconId(), grpTabFromReturnedJson.getIconId());

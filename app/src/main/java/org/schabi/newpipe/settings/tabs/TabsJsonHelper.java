@@ -9,6 +9,7 @@ import com.grack.nanojson.JsonParserException;
 import com.grack.nanojson.JsonStringWriter;
 import com.grack.nanojson.JsonWriter;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -20,8 +21,8 @@ public final class TabsJsonHelper {
     private static final String JSON_TABS_ARRAY_KEY = "tabs";
 
     private static final List<Tab> FALLBACK_INITIAL_TABS_LIST = List.of(
-            Tab.Type.DEFAULT_KIOSK.getTab(),
             Tab.Type.FEED.getTab(),
+            Tab.Type.DEFAULT_KIOSK.getTab(),
             Tab.Type.SUBSCRIPTIONS.getTab(),
             Tab.Type.BOOKMARKS.getTab());
 
@@ -55,12 +56,30 @@ public final class TabsJsonHelper {
 
             final JsonArray tabsArray = outerJsonObject.getArray(JSON_TABS_ARRAY_KEY, null);
 
-            final var returnTabs = tabsArray.streamAsJsonObjects()
+            final List<Tab> returnTabs = tabsArray.streamAsJsonObjects()
                     .map(Tab::from)
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toUnmodifiableList());
+                    .collect(Collectors.toCollection(ArrayList::new));
 
-            return returnTabs.isEmpty() ? getDefaultTabs() : returnTabs;
+            if (returnTabs.isEmpty()) {
+                return getDefaultTabs();
+            }
+
+            // Older/customized tab layouts can contain duplicate Subscriptions entries.
+            // Keep the first occurrence of each tab and always put Home Feed first.
+            final List<Tab> uniqueTabs = returnTabs.stream().distinct()
+                    .collect(Collectors.toCollection(ArrayList::new));
+            returnTabs.clear();
+            returnTabs.addAll(uniqueTabs);
+
+            final Tab homeFeed = returnTabs.stream()
+                    .filter(tab -> tab.getTabId() == Tab.Type.FEED.getTabId())
+                    .findFirst()
+                    .orElse(Tab.Type.FEED.getTab());
+            returnTabs.removeIf(tab -> tab.getTabId() == Tab.Type.FEED.getTabId());
+            returnTabs.add(0, homeFeed);
+
+            return returnTabs;
         } catch (final JsonParserException e) {
             throw new InvalidJsonException(e);
         }

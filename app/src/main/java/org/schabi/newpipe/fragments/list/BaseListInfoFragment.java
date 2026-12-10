@@ -167,6 +167,9 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
 
     @Override
     protected void loadMoreItems() {
+        if (isLoading.get() || !hasMoreItems()) {
+            return;
+        }
         isLoading.set(true);
 
         if (currentWorker != null) {
@@ -182,9 +185,12 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
                 .subscribe(infoItemsPage -> {
                     isLoading.set(false);
                     handleNextItems(infoItemsPage);
-                }, (@NonNull Throwable throwable) ->
-                        dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(throwable,
-                                errorUserAction, "Loading more items: " + url, serviceId, url)));
+                }, (@NonNull Throwable throwable) -> {
+                    isLoading.set(false);
+                    showListFooter(hasMoreItems());
+                    dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(throwable,
+                            errorUserAction, "Loading more items: " + url, serviceId, url));
+                });
     }
 
     private void forbidDownwardFocusScroll() {

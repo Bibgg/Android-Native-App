@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.evernote.android.state.State;
 
@@ -44,6 +45,8 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     String kioskTranslatedName;
     @State
     ContentCountry contentCountry;
+    @Nullable
+    private SwipeRefreshLayout kioskSwipeRefreshLayout;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Views
@@ -73,6 +76,31 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     /*//////////////////////////////////////////////////////////////////////////
     // LifeCycle
     //////////////////////////////////////////////////////////////////////////*/
+
+    @Override
+    protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+        kioskSwipeRefreshLayout = rootView.findViewById(R.id.home_swipe_refresh);
+        if (kioskSwipeRefreshLayout != null) {
+            kioskSwipeRefreshLayout.setOnRefreshListener(this::reloadContent);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        stopKioskRefresh();
+        if (kioskSwipeRefreshLayout != null) {
+            kioskSwipeRefreshLayout.setOnRefreshListener(null);
+            kioskSwipeRefreshLayout = null;
+        }
+        super.onDestroyView();
+    }
+
+    private void stopKioskRefresh() {
+        if (kioskSwipeRefreshLayout != null) {
+            kioskSwipeRefreshLayout.setRefreshing(false);
+        }
+    }
 
     @Override
     public void onCreate(final Bundle savedInstanceState) {
@@ -139,7 +167,14 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
+    public void handleError() {
+        super.handleError();
+        stopKioskRefresh();
+    }
+
+    @Override
     public void handleResult(@NonNull final KioskInfo result) {
+        stopKioskRefresh();
         super.handleResult(result);
 
         name = kioskTranslatedName;

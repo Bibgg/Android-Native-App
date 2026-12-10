@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches:
+      - main
       - dev
       - master
       - refactor
@@ -39,6 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: gradle/actions/wrapper-validation@v6
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
 
       - name: create and checkout branch
         # push events already checked out the branch
@@ -81,6 +85,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
 
       - name: Enable KVM
         run: |
