@@ -3,6 +3,7 @@
  */
 package org.schabi.newpipe.fragments.list;
 
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
