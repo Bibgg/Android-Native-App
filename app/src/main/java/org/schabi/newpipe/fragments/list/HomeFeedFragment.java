@@ -3,6 +3,8 @@
  */
 package org.schabi.newpipe.fragments.list;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -29,6 +31,7 @@ import org.schabi.newpipe.info_list.InfoListAdapter;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.HomeFeedLocationHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.StreamTypeUtil;
 
@@ -48,6 +51,14 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 public class HomeFeedFragment extends DefaultKioskFragment {
     private Disposable shortsRequest;
     private SwipeRefreshLayout homeSwipeRefreshLayout;
+    private ProgressBar localVideosProgress;
+    private TextView localVideosStatus;
+    private RecyclerView localVideosList;
+    private InfoListAdapter localVideosAdapter;
+    private Disposable localVideosRequest;
+    private String resolvedLocality;
+    private boolean locationPermissionRequested;
+    private static final int LOCATION_PERMISSION_REQUEST = 731;
 
     /** Use full-width thumbnail cards like the YouTube Home feed. */
     // Keep this independent of the global list mode.
@@ -64,6 +75,97 @@ public class HomeFeedFragment extends DefaultKioskFragment {
         if (homeSwipeRefreshLayout != null) {
             homeSwipeRefreshLayout.setOnRefreshListener(this::reloadContent);
         }
+        requestHomeFeedLocation();
+    }
+
+    private void requestHomeFeedLocation() {
+        if (HomeFeedLocationHelper.hasPermission(requireContext())) {
+            resolveHomeFeedLocation();
+        } else if (!locationPermissionRequested) {
+            locationPermissionRequested = true;
+            requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},
+                    LOCATION_PERMISSION_REQUEST);
+        }
+    }
+
+    private void resolveHomeFeedLocation() {
+        HomeFeedLocationHelper.resolveLocality(requireContext(), locality -> {
+            if (!isAdded() || getView() == null) {
+                return;
+            }
+            if (locality == null || locality.trim().isEmpty()) {
+                showLocalVideosUnavailable();
+                return;
+            }
+            resolvedLocality = locality;
+            loadLocalVideos(locality);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(final int requestCode,
+                                           @NonNull final String[] permissions,
+                                           @NonNull final int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == LOCATION_PERMISSION_REQUEST) {
+            if (grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                resolveHomeFeedLocation();
+            } else {
+                showLocalVideosUnavailable();
+            }
+        }
+    }
+
+    private void showLocalVideosUnavailable() {
+        if (localVideosProgress != null) {
+            localVideosProgress.setVisibility(View.GONE);
+        }
+        if (localVideosStatus != null) {
+            localVideosStatus.setText("Allow approximate location to discover nearby videos");
+        }
+    }
+
+    private void loadLocalVideos(@NonNull final String locality) {
+        if (localVideosAdapter == null || localVideosStatus == null) {
+            return;
+        }
+        if (localVideosRequest != null) {
+            localVideosRequest.dispose();
+        }
+        localVideosStatus.setText("Videos near " + locality);
+        localVideosProgress.setVisibility(View.VISIBLE);
+        localVideosList.setVisibility(View.GONE);
+        localVideosRequest = ExtractorHelper.searchFor(ServiceList.YouTube.getServiceId(),
+                        locality + " Hindi Nepali", Collections.singletonList("videos"), "")
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe((@NonNull final SearchInfo result) -> {
+                    if (!isAdded() || getView() == null) {
+                        return;
+                    }
+                    final List<InfoItem> localVideos = new ArrayList<>();
+                    for (final InfoItem item : result.getRelatedItems()) {
+                        if (item instanceof StreamInfoItem
+                                && !StreamTypeUtil.isLiveStream(
+                                ((StreamInfoItem) item).getStreamType())) {
+                            localVideos.add(item);
+                        }
+                    }
+                    localVideosProgress.setVisibility(View.GONE);
+                    if (localVideos.isEmpty()) {
+                        localVideosStatus.setText("No nearby Hindi or Nepali videos found");
+                    } else {
+                        localVideosStatus.setText("Videos near " + locality);
+                        localVideosList.setVisibility(View.VISIBLE);
+                        localVideosAdapter.addInfoItemList(localVideos);
+                    }
+                }, error -> {
+                    if (isAdded() && getView() != null) {
+                        localVideosProgress.setVisibility(View.GONE);
+                        localVideosStatus.setText("Nearby videos could not be loaded");
+                    }
+                });
     }
 
     @Override
@@ -126,6 +228,61 @@ public class HomeFeedFragment extends DefaultKioskFragment {
         final LinearLayout header = new LinearLayout(requireContext());
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(0, dp(8), 0, dp(8));
+
+        final TextView localTitle = new TextView(requireContext());
+        localTitle.setText("Nearby videos");
+        localTitle.setTextSize(20);
+        localTitle.setGravity(Gravity.CENTER_VERTICAL);
+        localTitle.setPadding(padding, dp(8), padding, dp(8));
+        localTitle.setTypeface(localTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        header.addView(localTitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final LinearLayout localStatusRow = new LinearLayout(requireContext());
+        localStatusRow.setGravity(Gravity.CENTER_VERTICAL);
+        localStatusRow.setOrientation(LinearLayout.HORIZONTAL);
+        localVideosProgress = new ProgressBar(requireContext());
+        localVideosStatus = new TextView(requireContext());
+        localVideosStatus.setText("Finding videos near your area…");
+        localVideosStatus.setPadding(padding, dp(12), padding, dp(12));
+        localStatusRow.addView(localVideosProgress, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        localStatusRow.addView(localVideosStatus, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(localStatusRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        localVideosList = new RecyclerView(requireContext());
+        localVideosList.setLayoutManager(new LinearLayoutManager(
+                requireContext(), RecyclerView.HORIZONTAL, false));
+        localVideosList.setNestedScrollingEnabled(false);
+        localVideosList.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        localVideosList.setVisibility(View.GONE);
+        header.addView(localVideosList, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
+
+        localVideosAdapter = new InfoListAdapter(requireContext()) {
+            @NonNull
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(
+                    @NonNull final ViewGroup parent, final int viewType) {
+                final RecyclerView.ViewHolder holder = super.onCreateViewHolder(parent, viewType);
+                holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(
+                        dp(220), ViewGroup.LayoutParams.MATCH_PARENT));
+                return holder;
+            }
+        };
+        localVideosAdapter.setItemViewMode(ItemViewMode.CARD);
+        localVideosAdapter.setOnStreamSelectedListener(item -> {
+            NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
+                    item.getServiceId(), item.getUrl(), item.getName(),
+                    new SinglePlayQueue(Collections.singletonList(item), 0), false, true);
+        });
+        localVideosList.setAdapter(localVideosAdapter);
+        if (resolvedLocality != null) {
+            loadLocalVideos(resolvedLocality);
+        } else if (!HomeFeedLocationHelper.hasPermission(requireContext())) {
+            showLocalVideosUnavailable();
+        }
 
         final TextView title = new TextView(requireContext());
         title.setText("Shorts");
@@ -230,6 +387,14 @@ public class HomeFeedFragment extends DefaultKioskFragment {
             shortsRequest.dispose();
             shortsRequest = null;
         }
+        if (localVideosRequest != null) {
+            localVideosRequest.dispose();
+            localVideosRequest = null;
+        }
+        localVideosAdapter = null;
+        localVideosList = null;
+        localVideosStatus = null;
+        localVideosProgress = null;
         super.onDestroyView();
     }
 }
