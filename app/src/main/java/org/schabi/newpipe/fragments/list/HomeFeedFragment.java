@@ -39,11 +39,17 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /**
- * YouTube-style home surface: the selected service's normal discovery feed with a Shorts
- * carousel embedded at the top. Shorts are deliberately not registered as a separate tab.
+ * Native YouTube-style Home feed. Full-width video cards keep thumbnails and metadata
+ * together in one vertical feed; Shorts remain a shelf inside this same scroll surface.
  */
 public class HomeFeedFragment extends DefaultKioskFragment {
     private Disposable shortsRequest;
+
+    /** Use full-width thumbnail cards like the YouTube Home feed, independent of global list mode. */
+    @Override
+    protected ItemViewMode getItemViewMode() {
+        return ItemViewMode.CARD;
+    }
 
     /**
      * The Home surface is a videos-only discovery feed. Live streams belong exclusively
