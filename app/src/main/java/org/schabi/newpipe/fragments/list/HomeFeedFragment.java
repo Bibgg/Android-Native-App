@@ -48,7 +48,8 @@ public class HomeFeedFragment extends DefaultKioskFragment {
     private Disposable shortsRequest;
     private SwipeRefreshLayout homeSwipeRefreshLayout;
 
-    /** Use full-width thumbnail cards like the YouTube Home feed, independent of global list mode. */
+    /** Use full-width thumbnail cards like the YouTube Home feed. */
+    // Keep this independent of the global list mode.
     @Override
     protected ItemViewMode getItemViewMode() {
         return ItemViewMode.CARD;
