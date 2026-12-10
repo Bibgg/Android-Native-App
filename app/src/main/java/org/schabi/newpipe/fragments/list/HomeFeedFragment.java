@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.ServiceList;
@@ -64,12 +65,6 @@ public class HomeFeedFragment extends DefaultKioskFragment {
     }
 
     @Override
-    public void handleResult(@NonNull final KioskInfo result) {
-        super.handleResult(result);
-        stopHomeRefresh();
-    }
-
-    @Override
     public void handleError() {
         super.handleError();
         stopHomeRefresh();
@@ -89,6 +84,7 @@ public class HomeFeedFragment extends DefaultKioskFragment {
     public void handleResult(@NonNull final KioskInfo result) {
         result.setRelatedItems(withoutLiveStreams(result.getRelatedItems()));
         super.handleResult(result);
+        stopHomeRefresh();
     }
 
     @Override
