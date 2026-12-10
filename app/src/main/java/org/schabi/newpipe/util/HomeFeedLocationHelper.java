@@ -54,9 +54,20 @@ public final class HomeFeedLocationHelper {
             return;
         }
 
-        final String provider = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-                ? LocationManager.NETWORK_PROVIDER
-                : LocationManager.GPS_PROVIDER;
+        final String provider;
+        try {
+            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                provider = LocationManager.NETWORK_PROVIDER;
+            } else if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                provider = LocationManager.GPS_PROVIDER;
+            } else {
+                callback.accept(null);
+                return;
+            }
+        } catch (final SecurityException exception) {
+            callback.accept(null);
+            return;
+        }
         final AtomicBoolean completed = new AtomicBoolean(false);
         final Handler handler = new Handler(Looper.getMainLooper());
 
