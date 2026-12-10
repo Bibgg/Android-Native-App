@@ -87,6 +87,22 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     }
 
     @Override
+    public void onDestroyView() {
+        stopKioskRefresh();
+        if (kioskSwipeRefreshLayout != null) {
+            kioskSwipeRefreshLayout.setOnRefreshListener(null);
+            kioskSwipeRefreshLayout = null;
+        }
+        super.onDestroyView();
+    }
+
+    private void stopKioskRefresh() {
+        if (kioskSwipeRefreshLayout != null) {
+            kioskSwipeRefreshLayout.setRefreshing(false);
+        }
+    }
+
+    @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
