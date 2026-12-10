@@ -46,12 +46,11 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /**
  * Native YouTube-style Home feed. Full-width video cards keep thumbnails and metadata
- * together in one vertical feed; Shorts remain a shelf inside this same scroll surface.
+ * together in one vertical feed. The broken horizontal Shorts shelf is intentionally removed.
  */
 public class HomeFeedFragment extends DefaultKioskFragment {
     private static final int LOCATION_PERMISSION_REQUEST = 731;
 
-    private Disposable shortsRequest;
     private SwipeRefreshLayout homeSwipeRefreshLayout;
     private ProgressBar localVideosProgress;
     private TextView localVideosStatus;
@@ -99,6 +98,10 @@ public class HomeFeedFragment extends DefaultKioskFragment {
                 return;
             }
             resolvedLocality = locality;
+            if (localVideosStatus != null) {
+                localVideosStatus.setClickable(false);
+                localVideosStatus.setOnClickListener(null);
+            }
             loadLocalVideos(locality);
         });
     }
@@ -123,7 +126,12 @@ public class HomeFeedFragment extends DefaultKioskFragment {
             localVideosProgress.setVisibility(View.GONE);
         }
         if (localVideosStatus != null) {
-            localVideosStatus.setText("Allow approximate location to discover nearby videos");
+            localVideosStatus.setText("Tap here to allow approximate location and discover nearby videos");
+            localVideosStatus.setClickable(true);
+            localVideosStatus.setOnClickListener(view -> {
+                locationPermissionRequested = false;
+                requestHomeFeedLocation();
+            });
         }
     }
 
@@ -285,89 +293,6 @@ public class HomeFeedFragment extends DefaultKioskFragment {
             showLocalVideosUnavailable();
         }
 
-        final TextView title = new TextView(requireContext());
-        title.setText("Shorts");
-        title.setTextSize(20);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setPadding(padding, dp(8), padding, dp(8));
-        title.setCompoundDrawablePadding(dp(8));
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        header.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final LinearLayout row = new LinearLayout(requireContext());
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-
-        final ProgressBar progress = new ProgressBar(requireContext());
-        final TextView status = new TextView(requireContext());
-        status.setText("Loading Shorts…");
-        status.setPadding(padding, dp(12), padding, dp(12));
-        row.addView(progress, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        row.addView(status, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        header.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        final RecyclerView shortsList = new RecyclerView(requireContext());
-        shortsList.setLayoutManager(new LinearLayoutManager(
-                requireContext(), RecyclerView.HORIZONTAL, false));
-        shortsList.setNestedScrollingEnabled(false);
-        shortsList.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        shortsList.setVisibility(View.GONE);
-        header.addView(shortsList, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
-
-        final InfoListAdapter shortsAdapter = new InfoListAdapter(requireContext()) {
-            @NonNull
-            @Override
-            public RecyclerView.ViewHolder onCreateViewHolder(
-                    @NonNull final ViewGroup parent, final int viewType) {
-                final RecyclerView.ViewHolder holder = super.onCreateViewHolder(parent, viewType);
-                holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(
-                        dp(220), ViewGroup.LayoutParams.MATCH_PARENT));
-                return holder;
-            }
-        };
-        shortsAdapter.setItemViewMode(ItemViewMode.CARD);
-        shortsAdapter.setOnStreamSelectedListener(item -> {
-            NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
-                    item.getServiceId(), item.getUrl(), item.getName(),
-                    new SinglePlayQueue(Collections.singletonList(item), 0), false, true);
-        });
-        shortsList.setAdapter(shortsAdapter);
-
-        if (shortsRequest != null) {
-            shortsRequest.dispose();
-        }
-        shortsRequest = ExtractorHelper.searchFor(ServiceList.YouTube.getServiceId(),
-                        "#shorts", Collections.singletonList("videos"), "")
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((@NonNull final SearchInfo result) -> {
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-                    final List<InfoItem> shorts = new ArrayList<>();
-                    for (final InfoItem item : result.getRelatedItems()) {
-                        if (item instanceof StreamInfoItem
-                                && !StreamTypeUtil.isLiveStream(
-                                ((StreamInfoItem) item).getStreamType())) {
-                            shorts.add(item);
-                        }
-                    }
-                    progress.setVisibility(View.GONE);
-                    if (shorts.isEmpty()) {
-                        status.setText("Shorts are unavailable right now");
-                    } else {
-                        status.setVisibility(View.GONE);
-                        shortsList.setVisibility(View.VISIBLE);
-                        shortsAdapter.addInfoItemList(shorts);
-                    }
-                }, error -> {
-                    progress.setVisibility(View.GONE);
-                    status.setText("Shorts could not be loaded. Pull down to refresh.");
-                });
 
         return header;
     }
@@ -383,10 +308,6 @@ public class HomeFeedFragment extends DefaultKioskFragment {
         if (homeSwipeRefreshLayout != null) {
             homeSwipeRefreshLayout.setOnRefreshListener(null);
             homeSwipeRefreshLayout = null;
-        }
-        if (shortsRequest != null) {
-            shortsRequest.dispose();
-            shortsRequest = null;
         }
         if (localVideosRequest != null) {
             localVideosRequest.dispose();
