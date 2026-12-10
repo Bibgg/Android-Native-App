@@ -62,10 +62,13 @@ public final class HomeFeedLocationHelper {
         final AtomicBoolean completed = new AtomicBoolean(false);
         final Handler handler = new Handler(Looper.getMainLooper());
 
+        final LocationListener[] listenerHolder = new LocationListener[1];
         final Runnable timeout = () -> {
             if (completed.compareAndSet(false, true)) {
                 try {
-                    locationManager.removeUpdates(listenerHolder[0]);
+                    if (listenerHolder[0] != null) {
+                        locationManager.removeUpdates(listenerHolder[0]);
+                    }
                 } catch (final SecurityException ignored) {
                     // Permission may have been revoked while the request was active.
                 }
@@ -73,7 +76,6 @@ public final class HomeFeedLocationHelper {
             }
         };
 
-        final LocationListener[] listenerHolder = new LocationListener[1];
         listenerHolder[0] = new LocationListener() {
             @Override
             public void onLocationChanged(@NonNull final Location location) {
@@ -124,10 +126,10 @@ public final class HomeFeedLocationHelper {
                 return null;
             }
             final Address address = addresses.get(0);
-            if (address.getLocality() != null && !address.getLocality().isBlank()) {
+            if (address.getLocality() != null && !address.getLocality().trim().isEmpty()) {
                 return address.getLocality();
             }
-            if (address.getSubAdminArea() != null && !address.getSubAdminArea().isBlank()) {
+            if (address.getSubAdminArea() != null && !address.getSubAdminArea().trim().isEmpty()) {
                 return address.getSubAdminArea();
             }
             return address.getAdminArea();
