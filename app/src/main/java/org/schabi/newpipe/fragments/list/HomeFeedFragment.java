@@ -22,7 +22,6 @@ import androidx.annotation.Nullable;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import org.schabi.newpipe.BaseFragment;
-import org.schabi.newpipe.R;
 
 /**
  * YouTube mobile web Home surface hosted inside the app.
@@ -44,7 +43,7 @@ public class HomeFeedFragment extends BaseFragment {
         final FrameLayout root = new FrameLayout(requireContext());
 
         swipeRefresh = new SwipeRefreshLayout(requireContext());
-        swipeRefresh.setColorSchemeResources(R.color.primary);
+        swipeRefresh.setColorSchemeColors(0xFFFF0033);
         root.addView(swipeRefresh, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
