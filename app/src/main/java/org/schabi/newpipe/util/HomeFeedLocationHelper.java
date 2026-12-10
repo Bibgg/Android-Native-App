@@ -28,7 +28,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /**
  * Resolves a city-level locality from foreground approximate location.
- * No location is stored or sent to a third-party location service.
+ * Only the resolved locality is used for the video search; coordinates are not persisted.
  */
 public final class HomeFeedLocationHelper {
     private static final long LOCATION_TIMEOUT_MS = 12_000L;
