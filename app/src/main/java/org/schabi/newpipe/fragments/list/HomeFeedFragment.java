@@ -32,8 +32,6 @@ import org.schabi.newpipe.R;
  */
 public class HomeFeedFragment extends BaseFragment {
     private static final String HOME_URL = "https://m.youtube.com/";
-    private static final String STATE_WEB_VIEW = "home_youtube_web_view";
-
     private WebView webView;
     private SwipeRefreshLayout swipeRefresh;
     private ProgressBar progressBar;
@@ -69,10 +67,10 @@ public class HomeFeedFragment extends BaseFragment {
         configureWebView();
         swipeRefresh.setOnRefreshListener(() -> webView.reload());
 
-        if (savedInstanceState == null || !webView.restoreState(savedInstanceState).equals(webView)) {
-            if (savedInstanceState == null) {
-                webView.loadUrl(HOME_URL);
-            }
+        if (savedInstanceState == null) {
+            webView.loadUrl(HOME_URL);
+        } else {
+            webView.restoreState(savedInstanceState);
         }
         return root;
     }
